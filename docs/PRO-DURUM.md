@@ -146,11 +146,15 @@ aylık elle).
 Kalan öksüzler arasında dikkat çekenler:
 
 - `makro_tarim_gsyh` (2024), `makro_tarim_disticaret` (2024) — vitrindeki
-  "Tarımın GSYH'deki payı" kartını besliyor, 21 ay geride
+  "Tarımın GSYH'deki payı" kartını besliyor, 21 ay geride.
+  **Senkrona bağlandı:** GSYH `tuik-sync` (SDMX), dış ticaret
+  `tuik-disticaret` (`scripts/tuik-disticaret/tarim-yillik.mjs`, GTİP 01–24)
 - `bitkisel_global_uretim` (2024, 109.720 satır)
 - `fao_balans` (2023, 252.350 satır)
 - `tr_verimlilikler` / `tr_kisi_basi_uretim_tuketim` (2023) — **taze sanılan
-  ama öksüz**; `oner_` ikiziyle aynı yılda
+  ama öksüz**; `oner_` ikiziyle aynı yılda.
+  `tr_kisi_basi_uretim_tuketim` **üretim sütunları senkrona bağlandı**
+  (`scripts/kisi-basi-turet.mjs`); tüketim sütunlarının otomatik kaynağı yok
 
 Son madde önemli: `oner_*`'dan çıkmak her sorunu çözmüyor. Bazı öneksiz
 tablolar da güncellenmiyor.
