@@ -75,3 +75,16 @@ jobs:
         run: |
           node scripts/tuik-disticaret/cek.mjs --otomatik \
             ${{ (github.event_name == 'schedule' || inputs.yaz) && '--yaz' || '' }}
+
+      # Yıllık tarımsal dış ticaret (`makro_tarim_disticaret`) — öksüz
+      # tabloydu, 2024'te donmuştu. Aynı Qlik uygulamasından fasıl 01–24
+      # toplamı; yalnız 12 ayı tamamlanmış yıllar yazılıyor. Yeni yıl
+      # Ocak sonunda (Aralık verisi yayımlanınca) kendiliğinden giriyor.
+      - name: Yıllık tarımsal dış ticaret
+        if: always()
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          node scripts/tuik-disticaret/tarim-yillik.mjs \
+            ${{ (github.event_name == 'schedule' || inputs.yaz) && '--yaz' || '' }}

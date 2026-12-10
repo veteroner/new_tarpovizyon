@@ -193,3 +193,23 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: node scripts/d1-beklenti-dogrula.mjs "$RUNNER_TEMP/ufe-beklenti.json"
+
+      # ── Kişi başı üretim (`tr_kisi_basi_uretim_tuketim`) ──
+      # Öksüz tabloydu, 2023'te donmuştu. Üretim sütunları hayvansal özetten,
+      # nüfus SDMX ADNKS'ten türetiliyor; tüketim sütunlarının otomatik
+      # kaynağı yok, dokunulmuyor (betik açıklaması). Hayvansal özet adımından
+      # SONRA çalışmalı — onun yazdığı yılları okuyor.
+      - name: Kişi başı üretimi türet
+        if: always()
+        env:
+          TUIK_API_KEY: ${{ secrets.TUIK_API_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_D1_DATABASE_ID: ${{ secrets.CLOUDFLARE_D1_DATABASE_ID }}
+          KURU: ${{ inputs.dry_run && '1' || '0' }}
+        run: |
+          if [ "$KURU" = "1" ]; then
+            node scripts/kisi-basi-turet.mjs
+          else
+            node scripts/kisi-basi-turet.mjs --yaz
+          fi

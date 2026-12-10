@@ -288,17 +288,19 @@ export function useRontgen() {
         .map((r) => ({ yil: Number(r.yil), r }))
         .filter((x) => Number.isFinite(x.yil))
         .sort((a, b) => a.yil - b.yil);
-      const kbSon = kbYillar.at(-1);
-      if (kbSon) {
-        const cift = [
-          { ad: 'Çiğ süt', u: 'sut_uretimi_kg_kisi', t: 'sut_tuketimi_kg_kisi', yol: '/tarpovizyon/turkey/milk' },
-          { ad: 'Yumurta', u: 'yumurta_uretimi_adet_kisi', t: 'yumurta_tuketimi_adet_kisi', yol: '/tarpovizyon/turkey/eggs' },
-          { ad: 'Tavuk eti', u: 'tavuk_eti_uretim_kg_kisi', t: 'tavuk_eti_tuketim_kg_kisi', yol: '/tarpovizyon/turkey/white-meat' },
-        ];
-        for (const c of cift) {
-          ekle(kisiBasiSinyali(c.ad, num(kbSon.r[c.u]) || null, num(kbSon.r[c.t]) || null,
-            String(kbSon.yil), c.yol));
-        }
+      const cift = [
+        { ad: 'Çiğ süt', u: 'sut_uretimi_kg_kisi', t: 'sut_tuketimi_kg_kisi', yol: '/tarpovizyon/turkey/milk' },
+        { ad: 'Yumurta', u: 'yumurta_uretimi_adet_kisi', t: 'yumurta_tuketimi_adet_kisi', yol: '/tarpovizyon/turkey/eggs' },
+        { ad: 'Tavuk eti', u: 'tavuk_eti_uretim_kg_kisi', t: 'tavuk_eti_tuketim_kg_kisi', yol: '/tarpovizyon/turkey/white-meat' },
+      ];
+      for (const c of cift) {
+        /* Üretim sütunları otomatik türetiliyor, tüketimin otomatik kaynağı
+           yok (scripts/kisi-basi-turet.mjs): en yeni yılda tüketim boş
+           olabilir. Son SATIR değil, ikisinin de dolu olduğu son YIL. */
+        const kbSon = [...kbYillar].reverse().find((x) => num(x.r[c.u]) > 0 && num(x.r[c.t]) > 0);
+        if (!kbSon) continue;
+        ekle(kisiBasiSinyali(c.ad, num(kbSon.r[c.u]), num(kbSon.r[c.t]),
+          String(kbSon.yil), c.yol));
       }
 
       /* ── ÜRETİM: özet tablonun son iki yılı ───────────────────────────── */
