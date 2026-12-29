@@ -46,6 +46,9 @@ export type SplitAxisChartProps = {
   xProps?: Record<string, unknown>;
 };
 
+/** Son yıl etiketi sağ kenara ortalanıyor; 8 px'te "2025" kesiliyordu. */
+const SAG_BOSLUK = 18;
+
 export function SplitAxisChart({
   data, xKey, children, stripKey, stripLabel,
   stripColor = 'var(--series-4)', stripFormat = (v) => String(v),
@@ -56,7 +59,7 @@ export function SplitAxisChart({
   return (
     <div className="ui-split-chart">
       <ResponsiveContainer width="100%" height={height}>
-        <ComposedChart data={data} margin={{ top: 8, right: 8, left: 4, bottom: 0 }}>
+        <ComposedChart data={data} margin={{ top: 8, right: SAG_BOSLUK, left: 4, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--viz-grid)" />
           {/* Ana grafikte x etiketi yok — şeritle paylaşıyor, iki kez yazmak
               dikey yeri boşa harcıyor ve iki ayrı grafik izlenimi veriyor. */}
@@ -71,7 +74,7 @@ export function SplitAxisChart({
       <div className="ui-split-strip-label">{stripLabel}</div>
 
       <ResponsiveContainer width="100%" height={stripHeight}>
-        <ComposedChart data={data} margin={{ top: 0, right: 8, left: 4, bottom: 4 }} syncId="split">
+        <ComposedChart data={data} margin={{ top: 0, right: SAG_BOSLUK, left: 4, bottom: 4 }} syncId="split">
           <CartesianGrid strokeDasharray="3 3" stroke="var(--viz-grid)" vertical={false} />
           <XAxis dataKey={xKey} tick={eksenStili} {...xProps} />
           {/* Türetilmiş seride okunan şey eğim; taban 0'a çakılırsa düzleşir. */}

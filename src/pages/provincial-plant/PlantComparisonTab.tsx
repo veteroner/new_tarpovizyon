@@ -7,7 +7,7 @@ import {
 import type { ProvincialData, RegionalSummary } from './provincialPlantUtils';
 import { REGION_COLORS, formatNumber, formatShort } from './provincialPlantUtils';
 import { ChartInsightButton } from '../../components/ChartInsightButton';
-import { VALUE_HEADROOM, compactValue } from '../../utils/chartTicks';
+import { VALUE_HEADROOM, compactValue, GRAFIK_KENAR } from '../../utils/chartTicks';
 
 interface Props {
   filteredProvincialData: ProvincialData[];
@@ -40,7 +40,7 @@ export function PlantComparisonTab({ filteredProvincialData, regionalSummary }: 
           <BarChart
             data={filteredProvincialData.slice(0, 20)}
             layout="vertical"
-            margin={{ top: 5, right: 8, left: 4, bottom: 5 }}
+            margin={GRAFIK_KENAR}
           >
             <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
             <XAxis 

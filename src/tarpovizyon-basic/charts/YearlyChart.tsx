@@ -82,6 +82,11 @@ export function YearlyChart({
 
   const hasRightAxis = series.some((s) => s.axis === 'right');
 
+  /* Son etiket ("2026") çizim alanının sağ kenarına ortalanıyor; yarısı kadar
+     boşluk yoksa kesiliyor. Sağ eksen varsa yeri zaten o açıyor. */
+  const sonEtiket = String(data[data.length - 1]?.[xKey] ?? '');
+  const sagBosluk = hasRightAxis ? 8 : Math.max(8, Math.ceil(sonEtiket.length * fontSize * 0.3) + 4);
+
   /*
    * 'auto' için eksen sınırlarını veriye oturt — ama YUVARLAK sayılara.
    *
@@ -113,14 +118,14 @@ export function YearlyChart({
   return (
     <div ref={containerRef}>
       <ResponsiveContainer width="100%" height={isNarrow ? 280 : 340}>
-        <ComposedChart data={data} margin={{ left: 4, right: 8, top: 8, bottom: 0 }}>
+        <ComposedChart data={data} margin={{ left: 4, right: sagBosluk, top: 8, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#f1f3f5" />
           <XAxis dataKey={xKey} interval={tickInterval} tick={{ fontSize }} tickMargin={6} />
           <YAxis
             yAxisId="left"
             tickFormatter={axisTick}
             tick={{ fontSize }}
-            width={isNarrow ? 44 : 56}
+            width={isNarrow ? 52 : 56}
             domain={domainFor('left')}
             allowDataOverflow={false}
           />
@@ -130,7 +135,7 @@ export function YearlyChart({
               orientation="right"
               tickFormatter={axisTick}
               tick={{ fontSize }}
-              width={isNarrow ? 44 : 56}
+              width={isNarrow ? 52 : 56}
               domain={domainFor('right')}
               allowDataOverflow={false}
             />

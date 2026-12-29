@@ -94,3 +94,11 @@ export function yuvarlakTavan(v: number): number {
  */
 export const VALUE_HEADROOM: [number, (max: number) => number] =
   [0, (max: number) => yuvarlakTavan(max * 1.18)];
+
+/**
+ * Çizim alanının kenar payı. Son eksen etiketi ("2025", "20,0 Mn") sağ kenara
+ * ORTALANIYOR; Recharts'ın varsayılan 5 px'inde yarısı SVG dışında kalıp
+ * kesiliyordu. Eğik (−30°/−45°) etikette ilk ad sola taşıyor: `GRAFIK_KENAR_EGIK`.
+ */
+export const GRAFIK_KENAR = { top: 8, right: 28, bottom: 5, left: 4 };
+export const GRAFIK_KENAR_EGIK = { ...GRAFIK_KENAR, left: 32 };

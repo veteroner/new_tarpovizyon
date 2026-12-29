@@ -13,7 +13,7 @@ import {
   getProductIcon,
 } from './provincialPlantUtils';
 import { ChartInsightButton } from '../../components/ChartInsightButton';
-import { VALUE_HEADROOM, compactValue } from '../../utils/chartTicks';
+import { VALUE_HEADROOM, compactValue, GRAFIK_KENAR } from '../../utils/chartTicks';
 import { MapPin } from 'lucide-react';
 
 interface Props {
@@ -215,7 +215,7 @@ export function PlantDistrictsTab({ selectedProvince, districtData, selectedUnsu
                 <BarChart
                   data={districtData.slice(0, 10)}
                   layout="vertical"
-                  margin={{ top: 5, right: 8, left: 4, bottom: 5 }}
+                  margin={GRAFIK_KENAR}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                   <XAxis

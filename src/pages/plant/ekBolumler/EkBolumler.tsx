@@ -5,11 +5,12 @@ import {
 import { ChartCard } from '../../../components/ui/Card';
 import { ChartInsightButton } from '../../../components/ChartInsightButton';
 import { GRID, AXIS, seriesColor, BAR_COLOR, BAR_HIGHLIGHT, STATUS } from '../../../utils/chartColors';
-import { kisa, eksen, sayi, yuzde } from '../../../utils/sayi';
+import { kisa, sayi, yuzde } from '../../../utils/sayi';
+import { fmtShort as eksen } from '../plantTypes';
 import {
   useTicaretSerisi, useUlkeKirilimi, useDunyaSiralamasi, siraVePay, useAgacYasYapisi,
 } from './ticaretVerisi';
-import { LINE_Y_DOMAIN } from '../../../utils/chartTicks';
+import { LINE_Y_DOMAIN, GRAFIK_KENAR, truncTick } from '../../../utils/chartTicks';
 
 /**
  * Bitkisel sayfaların ek bölümleri — her ürün grubuna KENDİ sorusu.
@@ -72,7 +73,7 @@ export function TahilArzDengesi() {
       </p>
       <Bekleyen yukleniyor={isLoading} bosMu={!veri.length}>
       <ResponsiveContainer width="100%" height={280}>
-        <BarChart data={veri}>
+        <BarChart data={veri} margin={GRAFIK_KENAR}>
           <CartesianGrid strokeDasharray="3 3" stroke={GRID} />
           <XAxis dataKey="yil" tick={{ fill: AXIS, fontSize: 11 }} />
           <YAxis tick={{ fill: AXIS, fontSize: 11 }} width={54} tickFormatter={(v: number) => eksen(v)} />
@@ -112,10 +113,10 @@ export function BakliyatKaynakUlkeler({ yil }: { yil: number }) {
       </p>
       <Bekleyen yukleniyor={isLoading} bosMu={!data?.length}>
         <ResponsiveContainer width="100%" height={280}>
-          <BarChart data={data} layout="vertical" margin={{ left: 8, right: 16 }}>
+          <BarChart data={data} layout="vertical" margin={GRAFIK_KENAR}>
             <CartesianGrid strokeDasharray="3 3" stroke={GRID} />
             <XAxis type="number" tick={{ fill: AXIS, fontSize: 11 }} tickFormatter={(v: number) => eksen(v)} />
-            <YAxis type="category" dataKey="ulke" width={120} tick={{ fill: AXIS, fontSize: 11 }} />
+            <YAxis type="category" dataKey="ulke" width={120} tick={{ fill: AXIS, fontSize: 11 }} tickFormatter={truncTick} />
             <Tooltip formatter={(v: number) => [
               `${kisa(v, { para: '$' })} · ${yuzde(toplam ? (v / toplam) * 100 : 0, 1)}`, 'İthalat',
             ]} contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 8 }} />
@@ -149,7 +150,7 @@ export function YagliTohumBagimlilik() {
       </p>
       <Bekleyen yukleniyor={isLoading} bosMu={!veri.length}>
         <ResponsiveContainer width="100%" height={280}>
-          <LineChart data={veri}>
+          <LineChart data={veri} margin={GRAFIK_KENAR}>
             <CartesianGrid strokeDasharray="3 3" stroke={GRID} />
             <XAxis dataKey="yil" tick={{ fill: AXIS, fontSize: 11 }} />
             <YAxis tick={{ fill: AXIS, fontSize: 11 }} width={54} tickFormatter={(v: number) => eksen(v)} domain={LINE_Y_DOMAIN} />
@@ -189,7 +190,7 @@ export function PamukAcigi() {
       </p>
       <Bekleyen yukleniyor={isLoading} bosMu={!veri.length}>
         <ResponsiveContainer width="100%" height={280}>
-          <BarChart data={veri}>
+          <BarChart data={veri} margin={GRAFIK_KENAR}>
             <CartesianGrid strokeDasharray="3 3" stroke={GRID} />
             <XAxis dataKey="yil" tick={{ fill: AXIS, fontSize: 11 }} />
             <YAxis tick={{ fill: AXIS, fontSize: 11 }} width={54} tickFormatter={(v: number) => eksen(v)} />
@@ -225,10 +226,10 @@ export function FindikPazarlari({ yil }: { yil: number }) {
       </p>
       <Bekleyen yukleniyor={isLoading} bosMu={!data?.length}>
         <ResponsiveContainer width="100%" height={280}>
-          <BarChart data={data} layout="vertical" margin={{ left: 8, right: 16 }}>
+          <BarChart data={data} layout="vertical" margin={GRAFIK_KENAR}>
             <CartesianGrid strokeDasharray="3 3" stroke={GRID} />
             <XAxis type="number" tick={{ fill: AXIS, fontSize: 11 }} tickFormatter={(v: number) => eksen(v)} />
-            <YAxis type="category" dataKey="ulke" width={120} tick={{ fill: AXIS, fontSize: 11 }} />
+            <YAxis type="category" dataKey="ulke" width={120} tick={{ fill: AXIS, fontSize: 11 }} tickFormatter={truncTick} />
             <Tooltip formatter={(v: number) => [
               `${kisa(v, { para: '$' })} · ${yuzde(toplam ? (v / toplam) * 100 : 0, 1)}`, 'İhracat',
             ]} contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 8 }} />
@@ -268,10 +269,10 @@ export function DunyaSiralamasi({ urunDesen, yil, baslik, aciklama }: {
       </p>
       <Bekleyen yukleniyor={isLoading} bosMu={!data?.length}>
         <ResponsiveContainer width="100%" height={300}>
-          <BarChart data={data} layout="vertical" margin={{ left: 8, right: 16 }}>
+          <BarChart data={data} layout="vertical" margin={GRAFIK_KENAR}>
             <CartesianGrid strokeDasharray="3 3" stroke={GRID} />
             <XAxis type="number" tick={{ fill: AXIS, fontSize: 11 }} tickFormatter={(v: number) => eksen(v)} />
-            <YAxis type="category" dataKey="ulke" width={150} tick={{ fill: AXIS, fontSize: 11 }} />
+            <YAxis type="category" dataKey="ulke" width={150} tick={{ fill: AXIS, fontSize: 11 }} tickFormatter={truncTick} />
             <Tooltip formatter={(v: number) => [kisa(v, { birim: 'ton' }), 'Üretim']}
               contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 8 }} />
             <Bar dataKey="uretim" radius={[0, 4, 4, 0]}>
@@ -321,7 +322,7 @@ export function BahceYasYapisi({ urunler, yil }: { urunler: string[]; yil: numbe
       </p>
       <Bekleyen yukleniyor={isLoading} bosMu={!veri.length}>
       <ResponsiveContainer width="100%" height={320}>
-        <BarChart data={veri} layout="vertical" margin={{ left: 8, right: 16 }}>
+        <BarChart data={veri} layout="vertical" margin={GRAFIK_KENAR}>
           <CartesianGrid strokeDasharray="3 3" stroke={GRID} />
           <XAxis type="number" tick={{ fill: AXIS, fontSize: 11 }} domain={[0, 'auto']}
             tickFormatter={(v: number) => yuzde(v, 0)} />
@@ -368,7 +369,7 @@ export function CografiYogunlasma({ iller, urunAdi }: { iller: IlPayi[]; urunAdi
         doğrudan ulusal üretime yansıyor.
       </p>
       <ResponsiveContainer width="100%" height={300}>
-        <BarChart data={veri} layout="vertical" margin={{ left: 8, right: 16 }}>
+        <BarChart data={veri} layout="vertical" margin={GRAFIK_KENAR}>
           <CartesianGrid strokeDasharray="3 3" stroke={GRID} />
           <XAxis type="number" tick={{ fill: AXIS, fontSize: 11 }} tickFormatter={(v: number) => eksen(v)} />
           <YAxis type="category" dataKey="il" width={130} tick={{ fill: AXIS, fontSize: 11 }} />

@@ -6,7 +6,7 @@ import {
 import type { YearlyTrendData } from './provincialPlantUtils';
 import { formatNumber, formatShort, calculateCAGR } from './provincialPlantUtils';
 import { ChartInsightButton } from '../../components/ChartInsightButton';
-import { LINE_Y_DOMAIN } from '../../utils/chartTicks';
+import { LINE_Y_DOMAIN, GRAFIK_KENAR } from '../../utils/chartTicks';
 
 interface Props {
   yearRange: [number, number];
@@ -153,7 +153,7 @@ export function PlantTrendsTab({ yearRange, setYearRange, yearlyTrendData }: Pro
         <ResponsiveContainer width="100%" height={400}>
           <AreaChart
             data={yearlyTrendData}
-            margin={{ top: 10, right: 8, left: 0, bottom: 0 }}
+            margin={GRAFIK_KENAR}
           >
             <defs>
               <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
@@ -212,7 +212,7 @@ export function PlantTrendsTab({ yearRange, setYearRange, yearlyTrendData }: Pro
               const growth = prevValue > 0 ? ((d.value - prevValue) / prevValue) * 100 : 0;
               return { year: d.year, growth };
             })}
-            margin={{ top: 5, right: 8, left: 4, bottom: 5 }}
+            margin={GRAFIK_KENAR}
           >
             <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
             <XAxis
