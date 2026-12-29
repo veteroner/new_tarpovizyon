@@ -5,8 +5,8 @@ import { fmt, fmtShort } from './plantTypes';
 import { ChartInsightButton } from '../../components/ChartInsightButton';
 import { SplitAxisChart } from '../../components/ui/SplitAxisChart';
 import type { CityRow, YearRow, RegionRow, ProductRow } from './plantTypes';
-import { VALUE_HEADROOM, compactValue, pctTick, truncTick } from '../../utils/chartTicks';
-import { BAR_COLOR, seriesColor } from '../../utils/chartColors';
+import { VALUE_HEADROOM, pctTick, truncTick } from '../../utils/chartTicks';
+import { BAR_COLOR, seriesColor, topNvediger } from '../../utils/chartColors';
 import { ChartCard } from '../../components/ui/Card';
 
 interface PlantMainChartsProps {
@@ -23,11 +23,14 @@ export default function PlantMainCharts({
   yearlyData, cityData, regionData, productCompareData,
   selectedUnsur, currentBirim, selectedYear,
 }: PlantMainChartsProps) {
+  const ilk20 = cityData.slice(0, 20);
+  const paylar = topNvediger(cityData, (c) => c.value, 7);
+
   return (
     <>
       {/* ─── Grafik 1: Yıllık Trend (ComposedChart) ─── */}
       <div className="chart-grid">
-        <ChartCard title={`Yıllık Trend (${ILK_YIL}–${SON_YIL})`} span={2} action={<ChartInsightButton title="Yıllık Trend" description="Bitkisel üretim yıllık trendi" data={yearlyData} context={{ section: 'Bitkisel Üretim' }} compact />}>
+        <ChartCard title={`Yıllık Trend — ${selectedUnsur}, ${currentBirim} (${ILK_YIL}–${SON_YIL})`} span={2} action={<ChartInsightButton title="Yıllık Trend" description="Bitkisel üretim yıllık trendi" data={yearlyData} context={{ section: 'Bitkisel Üretim' }} compact />}>
           {/*
             * "Yıllık değişim %" üretim serisinden TÜRETİLMİŞ. Eskiden ikinci
             * bir y ekseninde çiziliyordu; iki ölçeğin hizası keyfi olduğu için
@@ -38,6 +41,7 @@ export default function PlantMainCharts({
             data={yearlyData as unknown as Record<string, unknown>[]}
             xKey="year"
             height={270}
+            yDomain={[0, 'auto']}
             yFormat={fmtShort}
             stripKey="change"
             stripLabel="Yıllık Değişim"
@@ -51,46 +55,48 @@ export default function PlantMainCharts({
 
       {/* ─── Grafik 2 & 3: İl Sıralaması + Pie ─── */}
       <div className="chart-grid">
-        <ChartCard title={<>İl Sıralaması — Top 20 ({selectedYear})</>} action={<ChartInsightButton title="İl Sıralaması" description="Top 20 il" data={cityData.slice(0, 20)} context={{ section: 'Bitkisel Üretim' }} compact />}>
+        <ChartCard title={<>İl Sıralaması — İlk 20 ({selectedYear})</>} action={<ChartInsightButton title="İl Sıralaması" description="Top 20 il" data={ilk20} context={{ section: 'Bitkisel Üretim' }} compact />}>
           <ResponsiveContainer width="100%" height={450}>
-            <BarChart data={cityData} layout="vertical">
+            <BarChart data={ilk20} layout="vertical">
               <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
               <XAxis type="number" tickFormatter={v => fmtShort(v)} tick={{ fill: 'var(--text-secondary)', fontSize: 11 }} domain={VALUE_HEADROOM} />
               <YAxis type="category" dataKey="name" width={90} tick={{ fill: 'var(--text-secondary)', fontSize: 10 }} interval={0} />
               <Tooltip formatter={(v: number) => [`${fmt(v)} ${currentBirim}`, selectedUnsur]}
                 contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 8 }} />
               <Bar dataKey="value" name={selectedUnsur} radius={[0, 4, 4, 0]}>
-                {cityData.map((_, i) => <Cell key={i} fill={BAR_COLOR} />)}
+                {ilk20.map((_, i) => <Cell key={i} fill={BAR_COLOR} />)}
               
-                <LabelList dataKey="value" position="right" formatter={compactValue} style={{ fill: 'var(--text-secondary)', fontSize: 10 }} />
+                <LabelList dataKey="value" position="right" formatter={fmtShort} style={{ fill: 'var(--text-secondary)', fontSize: 10 }} />
               </Bar>
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
 
-        <ChartCard title="İl Payları" action={<ChartInsightButton title="İl Payları" description="İl bazında üretim payları" data={cityData} context={{ section: 'Bitkisel Üretim' }} compact />}>
+        {selectedUnsur !== 'Verim' && (
+        <ChartCard title={<>İl Payları — {selectedUnsur} ({selectedYear})</>} action={<ChartInsightButton title="İl Payları" description="İl bazında üretim payları" data={cityData} context={{ section: 'Bitkisel Üretim' }} compact />}>
           <ResponsiveContainer width="100%" height={450}>
             <PieChart>
-              <Pie data={cityData.slice(0, 10)} cx="50%" cy="50%" outerRadius={150}
+              <Pie data={paylar} cx="50%" cy="50%" outerRadius="60%" fontSize={12}
                 dataKey="value"
-                label={({ name, percent }) => `${(name || '').substring(0, 8)} ${yuzde(((percent ?? 0) * 100), 0)}`}
+                label={({ name, percent }) => `${name || ''} ${yuzde(((percent ?? 0) * 100), 0)}`}
                 labelLine={false}>
-                {cityData.slice(0, 10).map((_, i) => <Cell key={i} fill={seriesColor(i)} />)}
+                {paylar.map((_, i) => <Cell key={i} fill={seriesColor(i)} />)}
               </Pie>
               <Tooltip formatter={(v: number) => [`${fmt(v)} ${currentBirim}`, selectedUnsur]} />
             </PieChart>
           </ResponsiveContainer>
         </ChartCard>
+        )}
       </div>
 
       {/* ─── Grafik 4: Bölge Karşılaştırması ─── */}
       {regionData.length > 0 && (
         <div className="chart-grid">
-          <ChartCard title={<>Bölge Karşılaşması ({selectedYear})</>} span={2} action={<ChartInsightButton title="Bölge Karşılaşması" description="Bölgesel karşılaştirma" data={regionData} context={{ section: 'Bitkisel Üretim' }} compact />}>
+          <ChartCard title={<>Bölge Karşılaştırması ({selectedYear})</>} span={2} action={<ChartInsightButton title="Bölge Karşılaştırması" description="Bölgesel karşılaştirma" data={regionData} context={{ section: 'Bitkisel Üretim' }} compact />}>
             <ResponsiveContainer width="100%" height={320}>
               <BarChart data={regionData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                <XAxis dataKey="name" tick={{ fill: 'var(--text-secondary)', fontSize: 10 }} angle={-30} textAnchor="end" height={80} interval="preserveStartEnd" minTickGap={16} />
+                <XAxis dataKey="name" tick={{ fill: 'var(--text-secondary)', fontSize: 10, textAnchor: 'end' }} angle={-30} height={80} interval="preserveStartEnd" minTickGap={16} />
                 <YAxis tickFormatter={v => fmtShort(v)} tick={{ fill: 'var(--text-secondary)', fontSize: 11 }} width={46} />
                 <Tooltip formatter={(v: number) => [`${fmt(v)} ${currentBirim}`, selectedUnsur]}
                   contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 8 }} />
@@ -106,7 +112,7 @@ export default function PlantMainCharts({
       {/* ─── Grafik 5: Ürünler Arası Karşılaştırma ─── */}
       {productCompareData.length > 1 && (
         <div className="chart-grid">
-          <ChartCard title={<>Ürün Karşılaşması ({selectedYear})</>} span={2} action={<ChartInsightButton title="Ürün Karşılaşması" description="Ürün bazlı karşılaştirma" data={productCompareData} context={{ section: 'Bitkisel Üretim' }} compact />}>
+          <ChartCard title={<>Ürün Karşılaştırması ({selectedYear})</>} span={2} action={<ChartInsightButton title="Ürün Karşılaştırması" description="Ürün bazlı karşılaştirma" data={productCompareData} context={{ section: 'Bitkisel Üretim' }} compact />}>
             <ResponsiveContainer width="100%" height={Math.max(250, productCompareData.length * 32)}>
               <BarChart data={productCompareData} layout="vertical">
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
@@ -117,7 +123,7 @@ export default function PlantMainCharts({
                 <Bar dataKey="value" name={selectedUnsur} radius={[0, 4, 4, 0]}>
                   {productCompareData.map((_, i) => <Cell key={i} fill={BAR_COLOR} />)}
                 
-                <LabelList dataKey="value" position="right" formatter={compactValue} style={{ fill: 'var(--text-secondary)', fontSize: 10 }} />
+                <LabelList dataKey="value" position="right" formatter={fmtShort} style={{ fill: 'var(--text-secondary)', fontSize: 10 }} />
               </Bar>
               </BarChart>
             </ResponsiveContainer>

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { yuzde } from '../../../utils/sayi';
 import { BolumKategorileri } from '../../charts/BolumKategorileri';
 import { useBitkiselKartlar, useTumBultenler, type BultenOzeti, type YilDeger } from './useBitkiselKartlar';
 import type { BitkiselKart } from './kartlar';
@@ -49,7 +50,7 @@ function Kart({ kart, veri, bulten }: {
       </span>
       {degisim !== null && (
         <span className={`tvb-kart__degisim ${artan ? 'tvb-kart__degisim--artan' : 'tvb-kart__degisim--azalan'}`}>
-          {artan ? '▲' : '▼'} {Math.abs(degisim).toFixed(1)}% <small>geçen yıla göre</small>
+          {artan ? '▲' : '▼'} {yuzde(Math.abs(degisim), 1)} <small>geçen yıla göre</small>
         </span>
       )}
       {/*
@@ -62,8 +63,10 @@ function Kart({ kart, veri, bulten }: {
         <span className="tvb-kart__tahmin">
           {ek.tahminMi ? `${ek.yil} tahmini` : `${ek.yil} nihai (TÜİK grup toplamı)`}: {sayi.format(ek.deger)} ton
           {Number.isFinite(ek.oncekiDeger) && (ek.oncekiDeger as number) > 0 && (
-            <> ({ek.deger >= (ek.oncekiDeger as number) ? '▲' : '▼'}
-              {' '}{Math.abs(((ek.deger - (ek.oncekiDeger as number)) / (ek.oncekiDeger as number)) * 100).toFixed(1)}%)</>
+            <span className={ek.deger >= (ek.oncekiDeger as number) ? 'tvb-kart__degisim--artan' : 'tvb-kart__degisim--azalan'}>
+              {' '}{ek.deger >= (ek.oncekiDeger as number) ? '▲' : '▼'}
+              {' '}{yuzde(Math.abs(((ek.deger - (ek.oncekiDeger as number)) / (ek.oncekiDeger as number)) * 100), 1)}
+            </span>
           )}
         </span>
       )}

@@ -10,7 +10,7 @@ import {
 import { COLORS, fmt, fmtShort } from './plantTypes';
 import { ChartInsightButton } from '../../components/ChartInsightButton';
 import type { CityRow, ScatterRow, DistrictRow, YieldTrendRow } from './plantTypes';
-import { VALUE_HEADROOM, compactValue, truncTick, LINE_Y_DOMAIN } from '../../utils/chartTicks';
+import { VALUE_HEADROOM, truncTick, LINE_Y_DOMAIN } from '../../utils/chartTicks';
 import { BAR_COLOR, GRID, AXIS, seriesColor } from '../../utils/chartColors';
 import { sayi, kisa } from '../../utils/sayi';
 import { ChartCard } from '../../components/ui/Card';
@@ -27,12 +27,13 @@ interface PlantAnalysisChartsProps {
   currentBirim: string;
   selectedYear: number;
   radarYears: number[];
+  verimBirimi: string;
 }
 
 export default function PlantAnalysisCharts({
   scatterData, districtData, cityData, radarData, yieldTrendData,
   selectedProvince, setSelectedProvince,
-  selectedUnsur, currentBirim, selectedYear, radarYears,
+  selectedUnsur, currentBirim, selectedYear, radarYears, verimBirimi,
 }: PlantAnalysisChartsProps) {
   /*
    * Endeks: her seri KENDİ ilk dolu yılına göre 100. Üç farklı birimi
@@ -52,6 +53,8 @@ export default function PlantAnalysisCharts({
     }));
   })();
 
+  const verimVar = scatterData.some((d) => d.verim > 0);
+
   return (
     <>
       {/* ─── Grafik 6: Scatter — Alan vs Üretim vs Verim ─── */}
@@ -59,16 +62,16 @@ export default function PlantAnalysisCharts({
         <div className="chart-grid">
           <ChartCard title={<>Alan – Üretim – Verim İlişkisi ({selectedYear})</>} span={2} action={<ChartInsightButton title="Alan–Üretim–Verim" description="Scatter: alan vs üretim vs verim" data={scatterData} context={{ section: 'Analiz' }} compact />}>
             <p style={{ color: 'var(--text-secondary)', fontSize: 12, margin: '0 0 8px 0' }}>
-              X: Ekilen Alan (Dekar) — Y: Üretim (Ton) — Nokta Boyutu: Verim (Kg/Dekar)
+              X: Ekilen Alan (dekar) — Y: Üretim (ton){verimVar && ` — Nokta Boyutu: Verim (${verimBirimi})`}
             </p>
             <ResponsiveContainer width="100%" height={360}>
               <ScatterChart>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                <XAxis type="number" dataKey="area" name="Ekilen Alan" unit=" dek"
+                <XAxis type="number" dataKey="area" name="Ekilen Alan"
                   tickFormatter={v => fmtShort(v)} tick={{ fill: 'var(--text-secondary)', fontSize: 11 }} />
-                <YAxis type="number" dataKey="production" name="Üretim" unit=" ton"
+                <YAxis type="number" dataKey="production" name="Üretim"
                   tickFormatter={v => fmtShort(v)} tick={{ fill: 'var(--text-secondary)', fontSize: 11 }} width={46} />
-                <ZAxis type="number" dataKey="verim" range={[60, 600]} name="Verim" unit=" kg/dek" />
+                <ZAxis type="number" dataKey="verim" range={[60, 600]} name="Verim" unit={` ${verimBirimi}`} />
                 <Tooltip
                   cursor={{ strokeDasharray: '3 3' }}
                   content={({ active, payload }) => {
@@ -79,7 +82,7 @@ export default function PlantAnalysisCharts({
                         <div style={{ fontWeight: 700, marginBottom: 4 }}>{d.name}</div>
                         <div>Ekilen Alan: {fmt(d.area)} dekar</div>
                         <div>Üretim: {fmt(d.production)} ton</div>
-                        <div>Verim: {fmt(d.verim)} kg/dek</div>
+                        {d.verim > 0 && <div>Verim: {fmt(d.verim)} {verimBirimi}</div>}
                       </div>
                     );
                   }}
@@ -107,7 +110,7 @@ export default function PlantAnalysisCharts({
                 <Bar dataKey="value" name={selectedUnsur} radius={[0, 4, 4, 0]}>
                   {districtData.map((_, i) => <Cell key={i} fill={BAR_COLOR} />)}
                 
-                <LabelList dataKey="value" position="right" formatter={compactValue} style={{ fill: 'var(--text-secondary)', fontSize: 10 }} />
+                <LabelList dataKey="value" position="right" formatter={fmtShort} style={{ fill: 'var(--text-secondary)', fontSize: 10 }} />
               </Bar>
               </BarChart>
             </ResponsiveContainer>
@@ -115,10 +118,17 @@ export default function PlantAnalysisCharts({
         </div>
       )}
 
+      {selectedProvince && districtData.length === 0 && (
+        <p className="tv-uyari-satir">
+          {selectedProvince} için {selectedYear} ilçe verisi yok ({selectedUnsur}). Önceki bir yıl seçebilirsiniz.
+        </p>
+      )}
+
       {/* ─── Grafik 8 & 9: Treemap + Radar ─── */}
       {cityData.length > 0 && (
         <div className="chart-grid">
-          <ChartCard title="Üretim Yoğunlaşması" action={<ChartInsightButton title="Üretim Yoğunlaşması" description="Üretim yoğunlaşma analizi" data={cityData} context={{ section: 'Analiz' }} compact />}>
+          {selectedUnsur !== 'Verim' && (
+          <ChartCard title={<>İllere Göre Yoğunlaşma — {selectedUnsur} ({selectedYear}, ilk 15 il)</>} action={<ChartInsightButton title={`${selectedUnsur} Yoğunlaşması`} description="İl yoğunlaşma analizi" data={cityData} context={{ section: 'Analiz' }} compact />}>
             <ResponsiveContainer width="100%" height={340}>
               <Treemap
                 data={cityData.slice(0, 15)}
@@ -133,7 +143,7 @@ export default function PlantAnalysisCharts({
                         style={{ fill: seriesColor(idx), stroke: 'var(--bg-card)', strokeWidth: 2 }} />
                       {width > 50 && height > 25 && (
                         <text x={x + width / 2} y={y + height / 2} textAnchor="middle"
-                          fill="#fff" fontSize={11} fontWeight="bold">
+                          fill="#fff" stroke="none" fontSize={11} fontWeight="bold">
                           {(name || '').substring(0, 10)}
                         </text>
                       )}
@@ -143,9 +153,10 @@ export default function PlantAnalysisCharts({
               />
             </ResponsiveContainer>
           </ChartCard>
+          )}
 
           {radarData.length > 0 && (
-            <ChartCard title="Top İller — Çoklu Yıl Karşılaşması" action={<ChartInsightButton title="Top İller" description="Çoklu yıl karşılaştirması" data={cityData} context={{ section: 'Analiz' }} compact />}>
+            <ChartCard title="Üretimde İlk 6 İl — Yıl Karşılaştırması (ton)" action={<ChartInsightButton title="Top İller" description="Çoklu yıl karşılaştirması" data={cityData} context={{ section: 'Analiz' }} compact />}>
               <ResponsiveContainer width="100%" height={340}>
                 <RadarChart data={radarData}>
                   <PolarGrid stroke="var(--border)" />
@@ -157,7 +168,7 @@ export default function PlantAnalysisCharts({
                       stroke={COLORS[i]} fill={COLORS[i]} fillOpacity={0.15 + i * 0.1} />
                   ))}
                   <Legend />
-                  <Tooltip formatter={(v: number) => [fmt(v), 'Ton']} />
+                  <Tooltip formatter={(v: number, yil: string) => [`${fmt(v)} ton`, yil]} />
                 </RadarChart>
               </ResponsiveContainer>
             </ChartCard>
@@ -195,23 +206,25 @@ export default function PlantAnalysisCharts({
                 <YAxis tick={{ fill: AXIS, fontSize: 9 }} width={46}
                   tickFormatter={(v: number) => sayi(v)} domain={LINE_Y_DOMAIN} />
                 <ReferenceLine y={100} stroke={AXIS} strokeDasharray="4 4" />
-                <Tooltip formatter={(v: number, name: string, p: { payload?: Record<string, number> }) => {
-                  const ham = p?.payload?.[`ham_${name}`];
-                  const birim = name === 'uretim' ? 'ton' : name === 'alan' ? 'dekar' : 'kg/dek';
-                  const ad = name === 'uretim' ? 'Üretim' : name === 'alan' ? 'Ekilen Alan' : 'Verim';
-                  return [`${sayi(v, 1)}  (${ham !== undefined ? kisa(ham) : '—'} ${birim})`, ad];
+                <Tooltip formatter={(v: number, name: string, p: { dataKey?: unknown; payload?: Record<string, number> }) => {
+                  /* `name` serinin EKRAN adı; alan adı `dataKey`. İkisi karışınca
+                     üç seri de "Verim, kg/dek" diye okunuyordu. */
+                  const alan = String(p?.dataKey);
+                  const ham = p?.payload?.[`ham_${alan}`];
+                  const birim = alan === 'uretim' ? 'ton' : alan === 'alan' ? 'dekar' : verimBirimi;
+                  return [`${sayi(v, 1)}  (${ham !== undefined ? kisa(ham) : '—'} ${birim})`, name];
                 }}
                   contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 11 }} />
                 {/* İki+ seri: renk tek başına kimlik taşıyamaz. */}
                 <Legend />
                 <Line type="monotone" dataKey="uretim" name="Üretim" stroke={seriesColor(0)} strokeWidth={2} dot={false} />
-                <Line type="monotone" dataKey="alan" name="Alan" stroke={seriesColor(1)} strokeWidth={2} dot={false} />
+                {endeksVerisi.some((d) => d.alan > 0) && <Line type="monotone" dataKey="alan" name="Ekilen Alan" stroke={seriesColor(1)} strokeWidth={2} dot={false} />}
                 <Line type="monotone" dataKey="verim" name="Verim" stroke={seriesColor(2)} strokeWidth={2} dot={false} />
               </ComposedChart>
             </ResponsiveContainer>
           </ChartCard>
 
-          <ChartCard title="Üretim Artışı Kaynağı" action={<ChartInsightButton title="Üretim Artışı Kaynağı" description="Alan ve verim kaynaklı artış analizi" data={yieldTrendData} context={{ section: 'Analiz' }} compact />}>
+          <ChartCard title="Üretim Değişiminin Kaynağı" action={<ChartInsightButton title="Üretim Değişiminin Kaynağı" description="Alan ve verim kaynaklı artış analizi" data={yieldTrendData} context={{ section: 'Analiz' }} compact />}>
             {(() => {
               const hasDecomposition = yieldTrendData.some(d =>
                 (d.alanEtkisi && Math.abs(d.alanEtkisi) > 0.01) ||
@@ -224,7 +237,7 @@ export default function PlantAnalysisCharts({
                         anlaşılmıyor. Kısalan tek şey formülün kendisi
                         (ΔAlan × ΔVerim): okuyucunun serileri ayırt etmesi için
                         hesabın nasıl yapıldığını bilmesi gerekmiyor. */}
-                    <strong>Alan Genişlemesi:</strong> verim sabit, alan arttı • <strong>Verim Artışı:</strong> alan sabit, verim arttı • <strong>Sinerjik:</strong> ikisi birlikte
+                    <strong>Alan Etkisi:</strong> alan değişiminin payı • <strong>Verim Etkisi:</strong> verim değişiminin payı • <strong>Sinerjik Etki:</strong> ikisi birlikte
                   </p>
                   <ResponsiveContainer width="100%" height={280}>
                     <BarChart data={yieldTrendData.slice(1)}>
@@ -233,8 +246,7 @@ export default function PlantAnalysisCharts({
                       <YAxis tick={{ fill: 'var(--text-secondary)', fontSize: 9 }}
                         tickFormatter={v => fmtShort(v)} label={{ value: 'Üretim Değişimi (ton)', angle: -90, position: 'insideLeft', style: { fontSize: 10 } }} width={58} />
                       <Tooltip formatter={(v: number, name: string) => [
-                        `${v >= 0 ? '+' : ''}${fmt(v)} ton`,
-                        name === 'alanEtkisi' ? 'Alan Etkisi' : name === 'verimEtkisi' ? 'Verim Etkisi' : 'Sinerjik Etki'
+                        `${v >= 0 ? '+' : ''}${fmt(v)} ton`, name,
                       ]}
                         contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 11 }} />
                       <Legend wrapperStyle={{ fontSize: 10 }} />
@@ -271,16 +283,16 @@ export default function PlantAnalysisCharts({
 
       {/* ─── Detay Tablosu ─── */}
       <div className="data-table">
-        <h3 className="data-table-title">İl Sıralaması — {selectedUnsur} ({selectedYear})</h3>
+        <h3 className="data-table-title">İl Sıralaması — {selectedUnsur} ({selectedYear}, ilk 20 il)</h3>
         <KademeliListe ilk={5} birim="il">
-        {cityData.map((city, i) => (
+        {cityData.slice(0, 20).map((city, i) => (
           <div className="table-row" key={city.name}
             style={{ cursor: 'pointer', background: selectedProvince === city.name ? 'var(--bg-hover)' : undefined }}
             onClick={() => setSelectedProvince(selectedProvince === city.name ? '' : city.name)}>
             <div className={`table-rank ${i < 3 ? 'green' : ''}`}>{i + 1}</div>
             <div className="table-info">
               <div className="table-name">{city.name}</div>
-              <div className="table-subtext">Pay: %{city.share}</div>
+              {city.share && <div className="table-subtext">Pay: %{city.share}</div>}
             </div>
             <div className="table-value green">{fmt(city.value)} {currentBirim}</div>
           </div>

@@ -14,6 +14,7 @@ export default function SugarCropProductionPage() {
       subtitle={`Türkiye il/ilçe/bölge bazlı şeker bitkileri üretim analizi — TÜİK ${ILK_YIL}–${SON_YIL}`}
       icon={<Candy size={30} aria-hidden="true" />}
       urunGrup="Tahıllar Ve Diğer Bitkisel Ürünler"
+      bultenGruplari={[{ dosya: 'tahillar', grup: 'Şeker pancarı', etiket: 'Şeker pancarı' }, { dosya: 'tahillar', grup: 'Şeker kamışı', etiket: 'Şeker kamışı' }]}
       urunFilter={SEKER_URUNLER}
       defaultProducts={['Şeker Pancarı']}
       /* Grubun asıl sorusu: dünyada neredeyiz? Türkiye şeker pancarında ilk

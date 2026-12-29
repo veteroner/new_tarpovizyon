@@ -58,8 +58,8 @@ export function PlantOverviewTab({
               <tr style={{ borderBottom: '2px solid var(--border)' }}>
                 <th style={{ padding: '12px 8px', textAlign: 'left', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>SIRA</th>
                 <th style={{ padding: '12px 8px', textAlign: 'left', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>İL</th>
-                <th style={{ padding: '12px 8px', textAlign: 'right', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>ÜRETİM</th>
-                <th style={{ padding: '12px 8px', textAlign: 'left', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>BASKIN ÜRÜN</th>
+                <th style={{ padding: '12px 8px', textAlign: 'right', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>{selectedUnsur.toLocaleUpperCase('tr-TR')}</th>
+                <th style={{ padding: '12px 8px', textAlign: 'left', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>SEÇİLİLER İÇİNDE BASKIN</th>
                 <th style={{ padding: '12px 8px', textAlign: 'right', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>BÜYÜME</th>
                 <th style={{ padding: '12px 8px', textAlign: 'right', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>PAZAR PAYI</th>
               </tr>
@@ -155,7 +155,7 @@ export function PlantOverviewTab({
                   </td>
                   <td style={{ padding: '16px 8px', textAlign: 'right' }}>
                     <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '6px' }}>
-                      {yuzde(province.marketShare, 2)}
+                      {selectedUnsur === 'Verim' ? '—' : yuzde(province.marketShare, 2)}
                     </div>
                     <div style={{
                       height: '6px',
@@ -192,6 +192,8 @@ export function PlantOverviewTab({
         gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))',
         gap: '24px'
       }}>
+        {/* Verimler toplanamaz; pay pastası yalnız toplanabilen göstergede. */}
+        {selectedUnsur !== 'Verim' && (
         <div style={{
           background: 'var(--card-bg)',
           borderRadius: '12px',
@@ -233,6 +235,7 @@ export function PlantOverviewTab({
             </PieChart>
           </ResponsiveContainer>
         </div>
+        )}
 
         <div style={{
           background: 'var(--card-bg)',
@@ -327,7 +330,7 @@ export function PlantOverviewTab({
               fontSize: '11px',
               color: 'var(--text-secondary)'
             }}>
-              {region.provinceCount} il • Ort: {formatShort(region.averagePerProvince)}
+              {region.provinceCount} il{selectedUnsur !== 'Verim' && ` • Ort: ${formatShort(region.averagePerProvince)}`}
             </div>
           </div>
         ))}

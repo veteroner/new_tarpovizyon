@@ -1,5 +1,9 @@
 import { kisa, eksen, yuzde, sayi } from '../utils/sayi';
 import { SON_YIL, ILK_YIL } from './plant/plantTypes';
+import { ilToplamiOlanlar, ulkeDegeri } from './plant/bitkiselHesap';
+import { celiskiNotu, fetchIlTekil } from '../services/bitkiselIl';
+import UlusalNihaiBolumu from './plant/UlusalNihaiBolumu';
+import { useSonYillar, useUlusalNihai } from './plant/ulusalNihai';
 import { useState, useEffect, useCallback } from 'react';
 import { 
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -7,13 +11,13 @@ import {
   PieChart, Pie, Cell,
   LabelList,
 } from 'recharts';
-import { fetchAgg, num } from '../services/d1';
+import { fetchAgg, fetchRows, num } from '../services/d1';
 
 const R = 'tuik/bitkisel-uretim';
 import ProductSelector from '../components/ProductSelector';
 import { ChartInsightButton } from '../components/ChartInsightButton';
 import { BAR_COLOR, seriesColor, topNvediger } from '../utils/chartColors';
-import { VALUE_HEADROOM, compactValue, LINE_Y_DOMAIN } from '../utils/chartTicks';
+import { VALUE_HEADROOM } from '../utils/chartTicks';
 import { ChartCard } from '../components/ui/Card';
 import { BarChart3, Trophy, TrendingUp, TrendingDown } from 'lucide-react';
 
@@ -54,7 +58,7 @@ function formatTon(value: number): string {
 }
 
 function formatShort(value: number): string {
-  return eksen(value);
+  return eksen(value).replace(' ', '\u00a0');
 }
 
 export default function TuikPlantProductionPage() {
@@ -89,6 +93,10 @@ export default function TuikPlantProductionPage() {
   const [yearlyData, setYearlyData] = useState<YearlyDataItem[]>([]);
   const [productList, setProductList] = useState<ProductItem[]>([]);
   const [totalValue, setTotalValue] = useState(0);
+  const [notlar, setNotlar] = useState<string[]>([]);
+  const [birimler, setBirimler] = useState<string[]>([]);
+  const nihai = useUlusalNihai(selectedProducts);
+  const sonYillar = useSonYillar(selectedProducts);
 
   // Ürün listesini yükle
   useEffect(() => {
@@ -151,27 +159,49 @@ export default function TuikPlantProductionPage() {
        *
        * İl grafikleri elbette il satırlarından (duzeykod=3) geliyor ve o
        * kırılım 2025 üretiminde boş — sayfa bunu gizlemek yerine söylüyor.
+       *
+       * GÜNCEL DURUM (Aralık 2026): il kırılımında 2025 üretimi artık dolu, ama
+       * bu kez elma, portakal, üzüm gibi ürünlerin ÜLKE satırı 2025'te boş;
+       * `ulkeDegeri` o ürünlerde iller toplamını kullanıyor.
        */
       const URUN = { where: { unsur: selectedUnsur }, whereIn: { urun: selectedProducts } };
-      const ORTAK = { ...URUN, where: { unsur: selectedUnsur, duzeykod: 3 } };
       const TR = { ...URUN, where: { unsur: selectedUnsur, duzeykod: 1 } };
       /* Trend sorgusunun sütunları da sabitten. Elle "21" yazılıydı: yıl
          eklenince trend son yılı 0 okuyor, KPI da bunu %-100'lük gerçek bir
          çöküş gibi gösteriyordu. */
       const YIL_SUTUNLARI = YILLAR.map((y) => `y${y}`);
 
-      const [cityRes, yearlyRes, trRes] = await Promise.all([
-        fetchAgg(R, { groupBy: ['yer'], sum: [yearCol], ...ORTAK,
-          orderBy: `sum_${yearCol}`, dir: 'desc', limit: 20 })
-          .then((rows) => ({ data: rows.map((r) => ({ yer: r.yer, toplam: num(r[`sum_${yearCol}`]) })) })),
-        // Eskiden 21 ayrı SUM(yNNNN) sütunuydu.
-        fetchAgg(R, { sum: YIL_SUTUNLARI, ...TR })
-          .then((rows) => ({ data: [Object.fromEntries(YIL_SUTUNLARI.map((yc) =>
-            [`v${yc.slice(1)}`, num(rows[0]?.[`sum_${yc}`])]))] })),
-        fetchAgg(R, { sum: [yearCol], ...TR }).then((rows) => num(rows[0]?.[`sum_${yearCol}`])),
+      const [ilTekil, ulkeHam, guncel] = await Promise.all([
+        fetchIlTekil(YILLAR, { where: { unsur: selectedUnsur }, whereIn: { urun: selectedProducts } }),
+        fetchAgg(R, { groupBy: ['urun', 'birim'], sum: YIL_SUTUNLARI, ...TR }),
+        /* TÜİK 2026 bülteniyle altı ürünün 2025'i revize edildi; geniş tablo eski
+           değerde. Güncel resmî değer burada — nihai bölümün kıyası da bundan. */
+        selectedUnsur === 'Üretim'
+          ? fetchRows('bitkisel/uretim-detay', { unsur: 'Üretim', yil: SON_YIL, limit: 2000 })
+          : Promise.resolve([]),
       ]);
+      const ilHam = ilTekil.satirlar;
+      const ulke = ulkeHam.map((r) => {
+        const g = guncel.find((x) => x.urun === r.urun);
+        return g && num(g.deger) > 0 ? { ...r, [`sum_y${SON_YIL}`]: g.deger } : r;
+      });
+      const secilenYil = Number(yearCol.slice(1));
+      const iller = new Map<string, number>();
+      for (const r of ilHam) iller.set(String(r.yer), (iller.get(String(r.yer)) ?? 0) + num(r[`sum_${yearCol}`]));
+      const cityRes = { data: [...iller].map(([yer, toplam]) => ({ yer, toplam })).sort((x, y) => y.toplam - x.toplam) };
+      const yearlyRes = { data: [Object.fromEntries(YILLAR.map((y) => [`v${y}`, ulkeDegeri(ulke, ilHam, y)]))] };
+      const trRes = {
+        toplam: ulkeDegeri(ulke, ilHam, secilenYil),
+        birimler: [...new Set(ulke.map((r) => String(r.birim ?? '')).filter(Boolean))],
+      };
 
-      setTotalValue(trRes);
+      setNotlar([
+        celiskiNotu(ilTekil.celiskiler),
+        ilToplamiOlanlar(ulke, ilHam, secilenYil).length
+          ? `${ilToplamiOlanlar(ulke, ilHam, secilenYil).join(', ')}: ${secilenYil} ülke satırı yok; yayımlanan il rakamlarının toplamı kullanıldı.` : null,
+      ].filter((n): n is string => n !== null));
+      setTotalValue(trRes.toplam);
+      setBirimler(trRes.birimler);
 
       if (cityRes.data) {
         const total = cityRes.data.reduce((sum: number, item) => sum + (Number(item['toplam']) || 0), 0);
@@ -207,13 +237,17 @@ export default function TuikPlantProductionPage() {
   }, [loadData]);
 
   const yearLabel = selectedYear.replace('y', '');
-  const unit = selectedUnsur === 'Üretim' ? 'ton' : 'dekar';
+  /* Birim veriden: süs bitkileri adet ve metrekare, sabit "ton/dekar" yanlıştı. */
+  const unit = birimler.length > 1 ? 'karışık birim'
+    : (birimler[0] ?? (selectedUnsur === 'Üretim' ? 'ton' : 'dekar')).replace(' Sayısı', '').toLocaleLowerCase('tr');
   const topCity = cityData[0]?.name || '-';
   const topCityValue = cityData[0]?.value || 0;
   /* İl ortalaması İL verisinden — ülke toplamını il sayısına bölmek, il
      kırılımı boşken (2025 üretimi) anlamsız bir sayı üretirdi. */
+  const ilk20 = cityData.slice(0, 20);
   const ilToplam = cityData.reduce((t, c) => t + c.value, 0);
-  const avgValue = cityData.length > 0 ? ilToplam / cityData.length : 0;
+  const ureten = cityData.filter((c) => c.value > 0).length;
+  const avgValue = ureten > 0 ? ilToplam / ureten : 0;
   /*
    * SATIR SAYISINA DEĞİL DEĞERE bakılıyor. İl sorgusu 2025 üretiminde de
    * satır döndürüyor — yalnızca hepsi sıfır. `length > 0` demek "Lider il:
@@ -271,10 +305,13 @@ export default function TuikPlantProductionPage() {
         </div>
       </div>
 
+      <UlusalNihaiBolumu nihai={nihai} sonYillar={sonYillar} />
+
       {loading ? (
         <div className="loading"><div className="loading-spinner"></div><p>Veriler yükleniyor...</p></div>
       ) : (
         <>
+          {notlar.map((n) => <p className="tv-uyari-satir" key={n}>{n}</p>)}
           <div className="kpi-grid">
             <div className="kpi-card large">
               <div className="kpi-header"><span className="kpi-title">TÜRKİYE TOPLAMI</span></div>
@@ -283,8 +320,8 @@ export default function TuikPlantProductionPage() {
             </div>
             <div className="kpi-card">
               <div className="kpi-header"><span className="kpi-title">YILLIK DEĞİŞİM</span><div className={`kpi-icon ${yearChange >= 0 ? 'green' : 'red'}`}>{yearChange >= 0 ? <TrendingUp size={18} aria-hidden="true" /> : <TrendingDown size={18} aria-hidden="true" />}</div></div>
-              <div className="kpi-value" style={{ color: yearChange >= 0 ? '#22c55e' : '#ef4444' }}>{yuzde(yearChange, 1)}</div>
-              <div className="kpi-subtitle">Önceki yıla göre</div>
+              <div className="kpi-value" style={{ color: yearChange >= 0 ? '#22c55e' : '#ef4444' }}>{yuzde(yearChange, 1, true)}</div>
+              <div className="kpi-subtitle">{Number(yearLabel) - 1} yılına göre</div>
             </div>
             <div className="kpi-card">
               <div className="kpi-header"><span className="kpi-title">LİDER İL</span><div className="kpi-icon green"><Trophy size={18} aria-hidden="true" /></div></div>
@@ -317,12 +354,12 @@ export default function TuikPlantProductionPage() {
           )}
 
           <div className="chart-grid">
-            <ChartCard title={`Yıllık Üretim Trendi (${ILK_YIL}-${SON_YIL})`} span={2} action={<ChartInsightButton title="Yıllık Üretim Trendi" description={`Yıllık üretim trendi (${ILK_YIL}-${SON_YIL})`} data={yearlyData} context={{ section: 'Bitkisel Üretim' }} compact />}>
+            <ChartCard title={`Yıllık ${selectedUnsur} Trendi (${ILK_YIL}–${SON_YIL})`} span={2} action={<ChartInsightButton title="Yıllık Üretim Trendi" description={`Yıllık üretim trendi (${ILK_YIL}-${SON_YIL})`} data={yearlyData} context={{ section: 'Bitkisel Üretim' }} compact />}>
               <ResponsiveContainer width="100%" height={300}>
                 <AreaChart data={yearlyData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                   <XAxis dataKey="year" tick={{ fill: 'var(--text-secondary)', fontSize: 11 }} />
-                  <YAxis tickFormatter={(v) => formatShort(v)} tick={{ fill: 'var(--text-secondary)', fontSize: 11 }} width={46} domain={LINE_Y_DOMAIN} />
+                  <YAxis tickFormatter={(v) => formatShort(v)} tick={{ fill: 'var(--text-secondary)', fontSize: 11 }} width={46} domain={[0, 'auto']} />
                   <Tooltip formatter={(value: number) => [`${formatTon(value)} ${unit}`, selectedUnsur]} />
                   <Area type="monotone" dataKey="value" stroke="#22c55e" fill="#22c55e" fillOpacity={0.3} />
                 </AreaChart>
@@ -332,34 +369,34 @@ export default function TuikPlantProductionPage() {
 
           {ilKirilimiVar && (
           <div className="chart-grid">
-            <ChartCard title={<>İl Bazında {selectedUnsur} ({yearLabel})</>} action={<ChartInsightButton title={`İl Bazında ${selectedUnsur}`} description="İl bazında üretim" data={cityData} context={{ section: 'Bitkisel Üretim' }} compact />}>
+            <ChartCard title={<>İl Bazında {selectedUnsur} ({yearLabel}, ilk 20 il)</>} action={<ChartInsightButton title={`İl Bazında ${selectedUnsur}`} description="İl bazında üretim" data={cityData} context={{ section: 'Bitkisel Üretim' }} compact />}>
               <ResponsiveContainer width="100%" height={400}>
-                <BarChart data={cityData} layout="vertical">
+                <BarChart data={ilk20} layout="vertical">
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                   <XAxis type="number" tickFormatter={(v) => formatShort(v)} tick={{ fill: 'var(--text-secondary)', fontSize: 11 }} domain={VALUE_HEADROOM} />
                   <YAxis type="category" dataKey="name" tick={{ fill: 'var(--text-secondary)', fontSize: 10 }} width={100} interval={0} />
                   <Tooltip formatter={(value: number) => [`${formatTon(value)} ${unit}`, selectedUnsur]} />
                   <Bar dataKey="value" name={selectedUnsur} radius={[0, 4, 4, 0]}>
-                    {cityData.map((_, index) => (
+                    {ilk20.map((_, index) => (
                       <Cell key={`cell-${index}`} fill={BAR_COLOR} />
                     ))}
                   
-                <LabelList dataKey="value" position="right" formatter={compactValue} style={{ fill: 'var(--text-secondary)', fontSize: 10 }} />
+                <LabelList dataKey="value" position="right" formatter={formatShort} style={{ fill: 'var(--text-secondary)', fontSize: 10 }} />
               </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </ChartCard>
 
-            <ChartCard title="İl Payları Dağılımı" action={<ChartInsightButton title="İl Payları Dağılımı" description="İl payları dağılımı" data={pastaVerisi} context={{ section: 'Bitkisel Üretim' }} compact />}>
+            <ChartCard title={`İl Payları — ${selectedUnsur} (${yearLabel})`} action={<ChartInsightButton title="İl Payları Dağılımı" description="İl payları dağılımı" data={pastaVerisi} context={{ section: 'Bitkisel Üretim' }} compact />}>
               <ResponsiveContainer width="100%" height={400}>
                 <PieChart>
                   <Pie 
                     data={pastaVerisi} 
                     cx="50%" 
                     cy="50%" 
-                    outerRadius={130} 
+                    outerRadius="60%" fontSize={12} 
                     dataKey="value" 
-                    label={({ name, percent }) => `${name?.substring(0, 8)} ${yuzde(((percent ?? 0) * 100), 0)}`}
+                    label={({ name, percent }) => `${name ?? ''} ${yuzde(((percent ?? 0) * 100), 0)}`}
                     labelLine={false}
                   >
                     {pastaVerisi.map((_, index) => (
@@ -376,8 +413,8 @@ export default function TuikPlantProductionPage() {
 
           {ilKirilimiVar && (
           <div className="data-table">
-            <h3 className="data-table-title">İl Sıralaması - {selectedUnsur}</h3>
-            {cityData.map((city, index) => (
+            <h3 className="data-table-title">İl Sıralaması — {selectedUnsur} ({yearLabel}, ilk 20 il)</h3>
+            {ilk20.map((city, index) => (
               <div className="table-row" key={city.name}>
                 <div className={`table-rank ${index < 3 ? 'green' : ''}`}>{index + 1}</div>
                 <div className="table-info">

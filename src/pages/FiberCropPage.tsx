@@ -19,6 +19,7 @@ export default function FiberCropPage() {
       subtitle={`Türkiye il/ilçe/bölge bazlı lif bitkileri üretim analizi — TÜİK ${ILK_YIL}–${SON_YIL}`}
       icon={<Shirt size={30} aria-hidden="true" />}
       urunGrup="Tahıllar Ve Diğer Bitkisel Ürünler"
+      bultenGruplari={[{ dosya: 'tahillar', grup: 'Tekstilde kullanılan ham bitkiler', etiket: 'Tekstilde kullanılan ham bitkiler' }, { dosya: 'tahillar', grup: 'Tütün', etiket: 'Tütün' }]}
       urunFilter={LIF_URUNLER}
       defaultProducts={['Pamuk, Çırçırlanmamış (Kütlü)', 'Tütün, İşlenmemiş']}
       extraSection={<PamukAcigi />}

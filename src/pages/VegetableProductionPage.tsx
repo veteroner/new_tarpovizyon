@@ -10,6 +10,7 @@ export default function VegetableProductionPage() {
       subtitle={`Türkiye il/ilçe/bölge bazlı sebze üretim analizi — TÜİK ${ILK_YIL}–${SON_YIL}`}
       icon={<Carrot size={30} aria-hidden="true" />}
       urunGrup="Sebzeler"
+      bultenGruplari={[{ dosya: 'sebzeler', grup: 'Toplam', etiket: 'Tüm sebzeler' }]}
       defaultProducts={['Domates (Sofralık)', 'Biber (Sivri)', 'Hıyar (Sofralık)']}
       /* Grubun asıl sorusu: dünyada neredeyiz? Türkiye domateste ilk dörtte.
          Eskiden burada elle yazılmış bir mevsim takvimi vardı — hangi sebze

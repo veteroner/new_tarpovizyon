@@ -1,3 +1,4 @@
+import { yuzde } from '../../../utils/sayi';
 import { Link, useParams } from 'react-router-dom';
 import { YearlyChart } from '../../charts/YearlyChart';
 import { RankingBlock } from '../../charts/RankingBlock';
@@ -46,9 +47,10 @@ export function BitkiselDetayPage() {
   const degisim = son && onceki && onceki.deger !== 0
     ? ((son.deger - onceki.deger) / onceki.deger) * 100 : null;
 
-  /* Grup içi sıralama: son dolu yılın ürün bazında üretimi. */
+  /* Grup içi sıralama: hepsi AYNI yıldan (künyenin yılı). Her ürünün kendi son
+     yılı alınınca 2026'sı gelen ürünle 2024'te kalan aynı oranda toplanıyordu. */
   const siralama = parcalar
-    .map((p) => ({ name: p.label, value: sonDolu(p.veri).son?.deger ?? 0 }))
+    .map((p) => ({ name: p.label, value: p.veri.find((d) => d.yil === son?.yil)?.deger ?? 0 }))
     .filter((x) => x.value > 0);
 
   const sira = BITKISEL_KARTLAR.findIndex((k) => k.id === kart.id);
@@ -110,7 +112,7 @@ export function BitkiselDetayPage() {
           <span className="tvb-detay__deger">{sayi.format(yeniBulten.deger)} <small>ton</small></span>
           {bultenDegisim !== null && (
             <span className={bultenDegisim >= 0 ? 'tvb-kart__degisim--artan' : 'tvb-kart__degisim--azalan'}>
-              {bultenDegisim >= 0 ? '▲' : '▼'} {Math.abs(bultenDegisim).toFixed(1)}% geçen yıla göre
+              {bultenDegisim >= 0 ? '▲' : '▼'} {yuzde(Math.abs(bultenDegisim), 1)} geçen yıla göre
             </span>
           )}
           <span className="tvb-kart__donem">{yeniBulten.yil} nihai · TÜİK, {kart.bulten?.kapsam}</span>
@@ -119,7 +121,8 @@ export function BitkiselDetayPage() {
       {yeniBulten && son && (
         <p className="tvb-status">
           Bu sayfada ayrıca izlenen {kart.parcalar.length} ürünün toplamı: {sayi.format(son.deger)} ton ({son.yil}).
-          {' '}Alt tür, alan ve verim verisinde son yıl {son.yil}.
+          {sonDolu(alan).son && ` Ekilen alanda son yıl ${sonDolu(alan).son?.yil}.`}
+          {sonDolu(verim).son && ` Verimde son yıl ${sonDolu(verim).son?.yil}.`}
         </p>
       )}
 
@@ -128,10 +131,10 @@ export function BitkiselDetayPage() {
           <span className="tvb-detay__deger">{sayi.format(son.deger)} <small>ton</small></span>
           {degisim !== null && (
             <span className={degisim >= 0 ? 'tvb-kart__degisim--artan' : 'tvb-kart__degisim--azalan'}>
-              {degisim >= 0 ? '▲' : '▼'} {Math.abs(degisim).toFixed(1)}% geçen yıla göre
+              {degisim >= 0 ? '▲' : '▼'} {yuzde(Math.abs(degisim), 1)} geçen yıla göre
             </span>
           )}
-          <span className="tvb-kart__donem">{son.yil}</span>
+          <span className="tvb-kart__donem">{son.yil} · izlenen {kart.parcalar.length} ürün</span>
         </div>
       )}
 
@@ -179,7 +182,7 @@ export function BitkiselDetayPage() {
 
       {alan.filter((d) => d.deger > 0).length > 0 && (
         <div className="tvb-section">
-          <h3>Ekilen Alan (dekar)</h3>
+          <h3>Ekilen Alan (dekar, son yıl {sonDolu(alan).son?.yil})</h3>
           <YearlyChart
             data={seriGrafik(alan, 'Alan')}
             xKey="yil"

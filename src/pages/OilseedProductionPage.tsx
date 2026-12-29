@@ -17,6 +17,7 @@ export default function OilseedProductionPage() {
       subtitle={`Türkiye il/ilçe/bölge bazlı yağlı tohum üretim analizi — TÜİK ${ILK_YIL}–${SON_YIL}`}
       icon={<Flower2 size={30} aria-hidden="true" />}
       urunGrup="Tahıllar Ve Diğer Bitkisel Ürünler"
+      bultenGruplari={[{ dosya: 'tahillar', grup: 'Yağlı tohumlar', etiket: 'Tüm yağlı tohumlar' }]}
       urunFilter={YAGLI_TOHUM_URUNLER}
       defaultProducts={['Ayçiçeği Tohumu (Yağlık)', 'Soya Fasulyesi']}
       /* Grubun asıl sorusu: Türkiye'nin ham yağ açığı. Eskiden burada ürünlerin

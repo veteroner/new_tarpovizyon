@@ -1,6 +1,8 @@
 import { SON_YIL } from '../plant/plantTypes';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { fetchAgg, num } from '../../services/d1';
+import { fetchAgg, num, type Row } from '../../services/d1';
+import { fetchIlTekil, ilceIlAnahtari } from '../../services/bitkiselIl';
+import { grupla, olcu } from '../plant/bitkiselHesap';
 
 const R = 'tuik/bitkisel-uretim';
 // Toplam/ülke satırları (eski sorgulardaki NOT IN listeleri).
@@ -47,11 +49,14 @@ export interface ProvincialPlantData {
   yearlyTrendData: YearlyTrendData[];
   regionalSummary: RegionalSummary[];
   metrics: AggregatedMetrics;
+  celiskiler: string[];
   filteredProvincialData: ProvincialData[];
   top10Provinces: ProvincialData[];
   exportToExcel: () => void;
   exportToPDF: () => Promise<void>;
 }
+
+const buyume = (simdi: number, once: number): number => (once > 0 ? ((simdi - once) / once) * 100 : 0);
 
 export function useProvincialPlantData(): ProvincialPlantData {
   const pageRef = useRef<HTMLDivElement>(null);
@@ -71,6 +76,7 @@ export function useProvincialPlantData(): ProvincialPlantData {
   const [metrics, setMetrics] = useState<AggregatedMetrics>(DEFAULT_METRICS);
 
   const [loading, setLoading] = useState(false);
+  const [celiskiler, setCeliskiler] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState('overview');
 
   // Load product list from database
@@ -78,10 +84,7 @@ export function useProvincialPlantData(): ProvincialPlantData {
     const loadProducts = async () => {
       try {
         // HAVING total_production > 0 ve NOT IN (…) süzgeçleri istemcide.
-        const satirlar = (await fetchAgg(R, {
-          groupBy: ['urun', 'yer'], sum: ['y2024'],
-          where: { duzeykod: 3, unsur: 'Üretim' },
-        })).filter((r) => !TOPLAM_IL.includes(String(r.yer ?? '')));
+        const satirlar = (await fetchIlTekil([2024], { where: { unsur: 'Üretim' } })).satirlar.filter((r) => !TOPLAM_IL.includes(String(r.yer ?? '')));
         const urunToplam = new Map<string, number>();
         for (const r of satirlar) {
           const u = String(r.urun ?? '');
@@ -122,61 +125,45 @@ export function useProvincialPlantData(): ProvincialPlantData {
 
     setLoading(true);
     try {
-      const prevYear = `y${parseInt(selectedYear.substring(1)) - 1}`;
+      const yil = Number(selectedYear.slice(1));
+      const { satirlar, celiskiler: c } = await fetchIlTekil([yil, yil - 1], { whereIn: { urun: selectedProducts } });
+      setCeliskiler(c);
+      const ilRows = satirlar.filter((r) => !TOPLAM_IL.includes(String(r.yer ?? '')))
+        .map((r): Row => ({ ...r, bolge: getRegionByProvince(String(r.yer ?? '')) || 'Diğer' }));
+      const ilSirali = grupla(ilRows, 'yer', selectedUnsur, yil);
+      // Verimde pay yok: verimler toplanamaz.
+      const total = olcu(ilRows, selectedUnsur, yil);
+      const oncekiToplam = olcu(ilRows, selectedUnsur, yil - 1);
 
-      const response = { data: (await fetchAgg(R, {
-        groupBy: ['yer'], sum: [selectedYear, prevYear],
-        where: { unsur: selectedUnsur, duzeykod: 3 }, whereIn: { urun: selectedProducts },
-      }))
-        .map((r) => ({
-          province: String(r.yer ?? ''),
-          current_value: num(r[`sum_${selectedYear}`]),
-          prev_value: num(r[`sum_${prevYear}`]),
-        }))
-        .filter((r) => !TOPLAM_IL.includes(r.province) && r.current_value > 0)
-        .sort((a, b) => b.current_value - a.current_value) };
-      const data = response.data || [];
-
-      const total = data.reduce((sum: number, row) => sum + (parseFloat(String(row.current_value)) || 0), 0);
-
-      const processed: ProvincialData[] = data.map((row: Record<string, string | number>, idx: number) => {
-        const currentVal = parseFloat(String(row.current_value)) || 0;
-        const prevVal = parseFloat(String(row.prev_value)) || 0;
-        const growth = prevVal > 0 ? ((currentVal - prevVal) / prevVal) * 100 : 0;
-        const region = getRegionByProvince(String(row.province)) || 'Diğer';
-
+      const processed: ProvincialData[] = ilSirali.map(([province, currentVal], idx) => {
+        const kendi = ilRows.filter((r) => r.yer === province);
+        const urunler = grupla(kendi, 'urun', selectedUnsur, yil);
         return {
-          province: String(row.province),
-          region,
+          province,
+          region: String(kendi[0].bolge),
           totalProduction: currentVal,
-          growthRate: growth,
-          dominantProduct: selectedProducts[0] || 'Bilinmiyor',
-          productAmounts: { [selectedProducts[0] || 'default']: currentVal },
-          marketShare: (currentVal / total) * 100,
-          rank: idx + 1
+          growthRate: buyume(currentVal, olcu(kendi, selectedUnsur, yil - 1)),
+          dominantProduct: urunler[0]?.[0] ?? 'Bilinmiyor',
+          productAmounts: Object.fromEntries(urunler),
+          marketShare: selectedUnsur === 'Verim' ? 0 : (currentVal / total) * 100,
+          rank: idx + 1,
         };
       });
 
       setProvincialData(processed);
 
       // Regional Summary
-      const regionMap = new Map<string, { total: number; count: number; growths: number[] }>();
-      processed.forEach(p => {
-        const existing = regionMap.get(p.region) || { total: 0, count: 0, growths: [] };
-        existing.total += p.totalProduction;
-        existing.count += 1;
-        existing.growths.push(p.growthRate);
-        regionMap.set(p.region, existing);
+      const regions: RegionalSummary[] = grupla(ilRows, 'bolge', selectedUnsur, yil).map(([region, deger]) => {
+        const adet = processed.filter((x) => x.region === region).length;
+        return {
+          region,
+          totalProduction: deger,
+          provinceCount: adet,
+          averagePerProvince: selectedUnsur === 'Verim' ? deger : deger / adet,
+          growthRate: buyume(deger, olcu(ilRows.filter((r) => r.bolge === region), selectedUnsur, yil - 1)),
+          color: REGION_COLORS[region] || '#64748b',
+        };
       });
-
-      const regions: RegionalSummary[] = Array.from(regionMap.entries()).map(([region, data]) => ({
-        region,
-        totalProduction: data.total,
-        provinceCount: data.count,
-        averagePerProvince: data.total / data.count,
-        growthRate: data.growths.reduce((a, b) => a + b, 0) / data.growths.length,
-        color: REGION_COLORS[region] || '#64748b'
-      }));
 
       setRegionalSummary(regions);
 
@@ -189,7 +176,7 @@ export function useProvincialPlantData(): ProvincialPlantData {
         leaderProvince: leader,
         fastestGrowing: fastest?.province || '',
         activeProvinces: processed.length,
-        avgGrowthRate: processed.reduce((sum, p) => sum + p.growthRate, 0) / processed.length
+        avgGrowthRate: buyume(total, oncekiToplam)
       });
 
     } catch (error) {
@@ -207,41 +194,25 @@ export function useProvincialPlantData(): ProvincialPlantData {
 
     setLoading(true);
     try {
-      const prevYear = `y${parseInt(selectedYear.substring(1)) - 1}`;
-
-      const response = { data: (await fetchAgg(R, {
-        groupBy: ['yer'], sum: [selectedYear, prevYear],
-        where: { unsur: selectedUnsur, duzeykod: 4, ili: selectedProvince },
+      const yil = Number(selectedYear.slice(1));
+      const rows = (await fetchAgg(R, {
+        groupBy: ['yer', 'unsur', 'urun'], sum: [`y${yil}`, `y${yil - 1}`],
+        where: { duzeykod: 4, ili: ilceIlAnahtari(selectedProvince) },
         whereIn: { urun: selectedProducts },
-      }))
-        .map((r) => ({
-          district: String(r.yer ?? ''),
-          current_value: num(r[`sum_${selectedYear}`]),
-          prev_value: num(r[`sum_${prevYear}`]),
-        }))
-        .filter((r) => r.district !== '' && !TOPLAM_ILCE.includes(r.district) && r.current_value > 0)
-        .sort((a, b) => b.current_value - a.current_value) };
-      const data = response.data || [];
+      })).filter((r) => String(r.yer ?? '') !== '' && !TOPLAM_ILCE.includes(String(r.yer)));
+      const provinceTotal = olcu(rows, selectedUnsur, yil);
 
-      const provinceTotal = data.reduce((sum: number, row) => sum + (parseFloat(String(row.current_value)) || 0), 0);
-
-      const processed: DistrictData[] = data.map((row) => {
-        const currentVal = parseFloat(String(row.current_value)) || 0;
-        const prevVal = parseFloat(String(row.prev_value)) || 0;
-        const growth = prevVal > 0 ? ((currentVal - prevVal) / prevVal) * 100 : 0;
-
-        let trend: 'increasing' | 'decreasing' | 'stable' = 'stable';
-        if (growth > 2) trend = 'increasing';
-        else if (growth < -2) trend = 'decreasing';
-
+      const processed: DistrictData[] = grupla(rows, 'yer', selectedUnsur, yil).map(([district, currentVal]) => {
+        const kendi = rows.filter((r) => r.yer === district);
+        const growth = buyume(currentVal, olcu(kendi, selectedUnsur, yil - 1));
         return {
-          district: String(row.district),
+          district,
           province: selectedProvince,
           totalProduction: currentVal,
-          provinceShare: (currentVal / provinceTotal) * 100,
-          dominantProduct: selectedProducts[0] || 'Bilinmiyor',
+          provinceShare: selectedUnsur === 'Verim' ? 0 : (currentVal / provinceTotal) * 100,
+          dominantProduct: grupla(kendi, 'urun', selectedUnsur, yil)[0]?.[0] ?? 'Bilinmiyor',
           growthRate: growth,
-          trend
+          trend: growth > 2 ? 'increasing' : growth < -2 ? 'decreasing' : 'stable',
         };
       });
 
@@ -262,15 +233,11 @@ export function useProvincialPlantData(): ProvincialPlantData {
 
     setLoading(true);
     try {
-      const yilSutunlari = YEARS.map((y) => `y${y}`);
-      const satirlar = (await fetchAgg(R, {
-        groupBy: ['yer'], sum: yilSutunlari,
-        where: { unsur: selectedUnsur, duzeykod: 3 }, whereIn: { urun: selectedProducts },
-      })).filter((r) => !TOPLAM_IL.includes(String(r.yer ?? '')));
+      const satirlar = (await fetchIlTekil(YEARS.map(Number), { whereIn: { urun: selectedProducts } })).satirlar.filter((r) => !TOPLAM_IL.includes(String(r.yer ?? '')));
       {
         const trendData: YearlyTrendData[] = YEARS.map(year => ({
           year,
-          value: satirlar.reduce((acc, r) => acc + num(r[`sum_y${year}`]), 0),
+          value: olcu(satirlar, selectedUnsur, Number(year)),
         }));
 
         setYearlyTrendData(trendData);
@@ -350,6 +317,7 @@ export function useProvincialPlantData(): ProvincialPlantData {
     yearlyTrendData,
     regionalSummary,
     metrics,
+    celiskiler,
     filteredProvincialData,
     top10Provinces,
     exportToExcel,

@@ -25,6 +25,7 @@ export default function BeverageCropPage() {
       subtitle={`Türkiye il/ilçe/bölge bazlı içecek ve baharat bitkileri üretim analizi — TÜİK ${ILK_YIL}–${SON_YIL}`}
       icon={<CupSoda size={30} aria-hidden="true" />}
       urunGrup="Meyveler Içecek Ve Baharat Bitkileri"
+      bultenGruplari={[{ dosya: 'meyveler', grup: 'Çay (yaş çay)', etiket: 'Çay (yaş çay)' }, { dosya: 'meyveler', grup: 'Baharat bitkileri', etiket: 'Baharat bitkileri' }]}
       urunFilter={ICECEK_URUNLER}
       defaultProducts={['Çay Yaprakları']}
       showTreeMetrics

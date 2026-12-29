@@ -1,3 +1,4 @@
+import { celiskiNotu } from '../services/bitkiselIl';
 import { Loading } from '../components/Loading';
 import { useProvincialPlantData } from './provincial-plant/useProvincialPlantData';
 import { PlantHeader } from './provincial-plant/PlantHeader';
@@ -43,6 +44,7 @@ export default function TurkeyProvincialPlantPage() {
         exportToPDF={data.exportToPDF}
       />
 
+      {celiskiNotu(data.celiskiler) && <p className="tv-uyari-satir">{celiskiNotu(data.celiskiler)}</p>}
       {data.activeTab === 'overview' && (
         <PlantOverviewTab
           top10Provinces={data.top10Provinces}
@@ -60,6 +62,8 @@ export default function TurkeyProvincialPlantPage() {
         <PlantDistrictsTab
           selectedProvince={data.selectedProvince}
           districtData={data.districtData}
+          selectedUnsur={data.selectedUnsur}
+          selectedYear={data.selectedYear}
         />
       )}
 

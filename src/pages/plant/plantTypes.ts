@@ -3,20 +3,25 @@ import { kisa, eksen } from '../../utils/sayi';
 /* ─── renk paleti ─── */
 export const COLORS = SERIES;  // merkezî palet; döngü YOK, 8'den sonra seriyi katla
 
-/* ─── TÜİK 12 istatistiki bölge ─── */
+/*
+ * ─── TÜİK 12 istatistiki bölge (İBBS-1) ───
+ * Adlar tablodaki `yer` ile HARFİ HARFİNE aynı. Büyük harfliyken D1'in NOCASE'i
+ * Türkçe harfleri eşlemediği için 49 il süzgeçte hiç bulunmuyordu; üç il de iki
+ * bölgede birden sayılıyordu.
+ */
 export const TURKEY_REGIONS: Record<string, string[]> = {
-  'Akdeniz': ['ADANA', 'ANTALYA', 'BURDUR', 'HATAY', 'ISPARTA', 'K.MARAŞ', 'KARAMAN', 'MERSİN', 'OSMANİYE'],
-  'Batı Anadolu': ['AFYON', 'ANKARA', 'ESKİŞEHİR', 'KARAMAN', 'KONYA', 'KÜTAHYA', 'UŞAK'],
-  'Batı Karadeniz': ['AMASYA', 'BARTIN', 'ÇANKIRI', 'ÇORUM', 'KARABÜK', 'KASTAMONU', 'SAMSUN', 'SİNOP', 'TOKAT', 'ZONGULDAK'],
-  'Batı Marmara': ['BALIKESİR', 'ÇANAKKALE', 'EDİRNE', 'KIRKLARELİ', 'TEKİRDAĞ'],
-  'Doğu Karadeniz': ['ARTVİN', 'GİRESUN', 'GÜMÜŞHANE', 'ORDU', 'RİZE', 'TRABZON'],
-  'Doğu Marmara': ['BİLECİK', 'BOLU', 'BURSA', 'DÜZCE', 'ESKİŞEHİR', 'KOCAELİ', 'SAKARYA', 'YALOVA'],
-  'Ege': ['AYDIN', 'DENİZLİ', 'İZMİR', 'MANISA', 'MUĞLA'],
-  'Güneydoğu Anadolu': ['ADIYAMAN', 'BATMAN', 'DİYARBAKIR', 'GAZİANTEP', 'KİLİS', 'MARDİN', 'SİİRT', 'ŞANLIURFA', 'ŞIRNAK'],
-  'İstanbul': ['İSTANBUL'],
-  'Kuzeydoğu Anadolu': ['AĞRI', 'ARDAHAN', 'BAYBURT', 'ERZURUM', 'ERZURUM', 'IĞDIR', 'KARS'],
-  'Orta Anadolu': ['AKSARAY', 'KAYSERİ', 'KIRIKKALE', 'KIRŞEHİR', 'NEVŞEHİR', 'NİĞDE', 'SİVAS', 'YOZGAT'],
-  'Ortadoğu Anadolu': ['BİNGÖL', 'BİTLİS', 'ELAZIĞ', 'HAKKARİ', 'MALATYA', 'MUŞ', 'TUNCELİ', 'VAN'],
+  'Akdeniz': ['Adana', 'Antalya', 'Burdur', 'Hatay', 'Isparta', 'Kahramanmaraş', 'Mersin', 'Osmaniye'],
+  'Batı Anadolu': ['Ankara', 'Karaman', 'Konya'],
+  'Batı Karadeniz': ['Amasya', 'Bartın', 'Çankırı', 'Çorum', 'Karabük', 'Kastamonu', 'Samsun', 'Sinop', 'Tokat', 'Zonguldak'],
+  'Batı Marmara': ['Balıkesir', 'Çanakkale', 'Edirne', 'Kırklareli', 'Tekirdağ'],
+  'Doğu Karadeniz': ['Artvin', 'Giresun', 'Gümüşhane', 'Ordu', 'Rize', 'Trabzon'],
+  'Doğu Marmara': ['Bilecik', 'Bolu', 'Bursa', 'Düzce', 'Eskişehir', 'Kocaeli', 'Sakarya', 'Yalova'],
+  'Ege': ['Afyonkarahisar', 'Aydın', 'Denizli', 'İzmir', 'Kütahya', 'Manisa', 'Muğla', 'Uşak'],
+  'Güneydoğu Anadolu': ['Adıyaman', 'Batman', 'Diyarbakır', 'Gaziantep', 'Kilis', 'Mardin', 'Siirt', 'Şanlıurfa', 'Şırnak'],
+  'İstanbul': ['İstanbul'],
+  'Kuzeydoğu Anadolu': ['Ağrı', 'Ardahan', 'Bayburt', 'Erzincan', 'Erzurum', 'Iğdır', 'Kars'],
+  'Orta Anadolu': ['Aksaray', 'Kayseri', 'Kırıkkale', 'Kırşehir', 'Nevşehir', 'Niğde', 'Sivas', 'Yozgat'],
+  'Ortadoğu Anadolu': ['Bingöl', 'Bitlis', 'Elazığ', 'Hakkari', 'Malatya', 'Muş', 'Tunceli', 'Van'],
 };
 
 /**
@@ -87,7 +92,7 @@ export const UNSUR_OPTIONS = [
   { id: 'Üretim', label: 'Üretim (Ton)', birim: 'ton' },
   { id: 'Ekilen Alan', label: 'Ekilen Alan (Dekar)', birim: 'dekar' },
   { id: 'Hasat Edilen Alan', label: 'Hasat Edilen Alan (Dekar)', birim: 'dekar' },
-  { id: 'Verim', label: 'Verim (Kg/Dekar)', birim: 'kg/dek' },
+  { id: 'Verim', label: 'Verim (Kg/Dekar, ağaçta Kg/Ağaç)', birim: 'kg/dekar' },
   { id: 'Meyve Veren Yaşta Ağaç Sayısı', label: 'Meyve Veren Ağaç (Adet)', birim: 'adet' },
   { id: 'Meyve Vermeyen Yaşta Ağaç Sayısı', label: 'Meyve Vermeyen Ağaç (Adet)', birim: 'adet' },
   { id: 'Toplu Meyveliklerin Alanı', label: 'Meyvelik Alanı (Dekar)', birim: 'dekar' },
@@ -98,7 +103,8 @@ export function fmt(value: number): string {
   return kisa(value);
 }
 export function fmtShort(value: number): string {
-  return eksen(value);
+  // Bölünmez boşluk: dar eksende "6,0 Mn" iki satıra kırılıp üstten kesiliyordu.
+  return eksen(value).replace(' ', '\u00a0');
 }
 export function pct(a: number, b: number): number {
   return b !== 0 ? ((a - b) / b) * 100 : 0;
@@ -136,4 +142,6 @@ export interface TuikPlantCategoryPageProps {
   defaultProducts?: string[];
   showTreeMetrics?: boolean;
   extraSection?: React.ReactNode;
+  /** Sayfanın kapsamına uyan nihai bülten grupları; uyan grup yoksa verilmiyor. */
+  bultenGruplari?: { dosya: string; grup: string; etiket: string }[];
 }

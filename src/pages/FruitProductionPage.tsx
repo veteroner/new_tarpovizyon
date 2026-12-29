@@ -26,6 +26,7 @@ export default function FruitProductionPage() {
       subtitle={`Türkiye il/ilçe/bölge bazlı meyve üretim analizi — TÜİK ${ILK_YIL}–${SON_YIL}`}
       icon={<Apple size={30} aria-hidden="true" />}
       urunGrup="Meyveler Içecek Ve Baharat Bitkileri"
+      bultenGruplari={[{ dosya: 'meyveler', grup: 'Diğer meyveler ve sert kabuklular', etiket: 'Meyveler ve sert kabuklular (üzüm hariç)' }, { dosya: 'meyveler', grup: 'Üzüm', etiket: 'Üzüm' }]}
       urunFilter={MEYVE_URUNLER}
       defaultProducts={['Elma (Golden)', 'Kayısı', 'Kiraz']}
       showTreeMetrics

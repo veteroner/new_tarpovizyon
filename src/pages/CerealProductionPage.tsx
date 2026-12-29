@@ -16,6 +16,7 @@ export default function CerealProductionPage() {
       subtitle={`Türkiye il/ilçe/bölge bazlı tahıl üretim analizi — TÜİK ${ILK_YIL}–${SON_YIL}`}
       icon={<Wheat size={30} aria-hidden="true" />}
       urunGrup="Tahıllar Ve Diğer Bitkisel Ürünler"
+      bultenGruplari={[{ dosya: 'tahillar', grup: 'Tahıllar', etiket: 'Tüm tahıllar' }]}
       urunFilter={TAHIL_URUNLER}
       defaultProducts={['Buğday, Durum Buğdayı Hariç', 'Arpa (Diğer)', 'Mısır']}
       extraSection={<TahilArzDengesi />}

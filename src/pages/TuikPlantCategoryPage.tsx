@@ -1,8 +1,11 @@
+import { celiskiNotu } from '../services/bitkiselIl';
 import { usePlantData } from './plant/usePlantData';
 import PlantFilters from './plant/PlantFilters';
 import PlantKpiPanel from './plant/PlantKpiPanel';
 import PlantMainCharts from './plant/PlantMainCharts';
 import PlantAnalysisCharts from './plant/PlantAnalysisCharts';
+import UlusalNihaiBolumu from './plant/UlusalNihaiBolumu';
+import { useSonYillar, useUlusalNihai } from './plant/ulusalNihai';
 
 export type { TuikPlantCategoryPageProps } from './plant/plantTypes';
 import type { TuikPlantCategoryPageProps } from './plant/plantTypes';
@@ -10,6 +13,12 @@ import type { TuikPlantCategoryPageProps } from './plant/plantTypes';
 export default function TuikPlantCategoryPage(props: TuikPlantCategoryPageProps) {
   const { title, subtitle, icon, extraSection } = props;
   const data = usePlantData(props);
+  const nihai = useUlusalNihai(data.selectedProducts, props.bultenGruplari);
+  const sonYillar = useSonYillar(data.selectedProducts);
+  /* Trend tahmini yalnız AYNI kayıt için nihai değer varsa gizleniyor: ulusal
+     üretim ve seçimin tamamı. İl/bölge veya alan seçiliyken nihai değer yok. */
+  const nihaiToplam = data.selectedUnsur === 'Üretim' && !data.selectedRegion && !data.selectedProvince
+    ? nihai?.secimToplami ?? null : null;
 
   return (
     <div>
@@ -36,6 +45,8 @@ export default function TuikPlantCategoryPage(props: TuikPlantCategoryPageProps)
         provinceList={data.provinceList}
       />
 
+      <UlusalNihaiBolumu nihai={nihai} sonYillar={sonYillar} />
+
       {data.loading ? (
         <div className="loading">
           <div className="loading-spinner" />
@@ -43,9 +54,16 @@ export default function TuikPlantCategoryPage(props: TuikPlantCategoryPageProps)
         </div>
       ) : (
         <>
+          {celiskiNotu(data.celiskiler) && <p className="tv-uyari-satir">{celiskiNotu(data.celiskiler)}</p>}
+          {data.sonradan.length > 0 && (
+            <p className="tv-uyari-satir">
+              Seri başlangıcı: {data.sonradan.map(([u, y]) => `${u} ${y}`).join(' · ')}. O yıllarda yıllık değişim hesaplanmıyor.
+            </p>
+          )}
           <PlantKpiPanel
             totalValue={data.totalValue}
             yoyChange={data.yoyChange}
+            selectedProvince={data.selectedProvince || null}
             topCity={data.topCity}
             topCityValue={data.topCityValue}
             productCount={data.productCount}
@@ -54,6 +72,7 @@ export default function TuikPlantCategoryPage(props: TuikPlantCategoryPageProps)
             cagr5Year={data.cagr5Year}
             yieldTrend={data.yieldTrend}
             forecast={data.forecast}
+            nihaiToplam={nihaiToplam}
             growthDriver={data.growthDriver}
           />
           <PlantMainCharts
@@ -77,6 +96,7 @@ export default function TuikPlantCategoryPage(props: TuikPlantCategoryPageProps)
             currentBirim={data.currentBirim}
             selectedYear={data.selectedYear}
             radarYears={data.radarYears}
+            verimBirimi={data.verimBirimi}
           />
           {extraSection}
         </>
