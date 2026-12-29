@@ -109,6 +109,23 @@ export function gecerliBulten<T extends { yil: number; tahmin: number }>(satirla
   return satirlar.filter((x) => !x.tahmin || !kesinYillar.has(x.yil));
 }
 
+/**
+ * Ürün kırılımını GRUP TOPLAMINA tamamlar.
+ *
+ * Kartlar grubun bütün ürünlerini saymıyor (darı, kaplıca, karabuğday…).
+ * Kalan gösterilmezse yüzdeler sayılanların toplamına göre çıkar ve hepsi
+ * olduğundan büyük görünür. Kırılım toplamı AŞIYORSA kapsamlar uyuşmuyor
+ * demektir; yanlış yüzde yerine null dönüyor ve blok çizilmiyor.
+ */
+export function kirilimiTamamla(
+  urunler: { name: string; value: number }[], grupToplami: number,
+): { name: string; value: number }[] | null {
+  if (!urunler.length || !(grupToplami > 0)) return null;
+  const kalan = grupToplami - urunler.reduce((a, u) => a + u.value, 0);
+  if (kalan < -1) return null;
+  return kalan > 1 ? [...urunler, { name: 'Listelenmeyen diğer ürünler', value: kalan }] : urunler;
+}
+
 /** Bülten grup serisi: gerçekleşme + tahmin (ayrı işaretli). */
 export function useBultenSerisi(bulten: { dosya: string; grup: string } | undefined) {
   return useQuery({

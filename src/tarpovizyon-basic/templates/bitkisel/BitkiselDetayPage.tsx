@@ -2,7 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 import { YearlyChart } from '../../charts/YearlyChart';
 import { RankingBlock } from '../../charts/RankingBlock';
 import { BITKISEL_KARTLAR, bitkiselKartBul } from './kartlar';
-import { useBitkiselKartlar, useGrupParcalari, useAlanVerim, useBultenSerisi, useBultenUrunleri, type YilDeger } from './useBitkiselKartlar';
+import { useBitkiselKartlar, useGrupParcalari, useAlanVerim, useBultenSerisi, useBultenUrunleri, kirilimiTamamla, type YilDeger } from './useBitkiselKartlar';
 
 /**
  * Ürün grubu detayı — hayvancılık detayıyla aynı iskelet:
@@ -62,6 +62,18 @@ export function BitkiselDetayPage() {
   const bultenHepsi = bulten.data ?? [];
   const bultenGercek = bultenHepsi.filter((b) => !b.tahmin);
   const bultenTahmin = bultenHepsi.filter((b) => b.tahmin);
+  /*
+   * Nihai bülten ürün toplamından YENİYSE künye bülten rakamı oluyor; kapsamı
+   * daha geniş olduğu için adıyla yazılıyor, eski ürün toplamı altta kalıyor.
+   */
+  const bultenSon = [...bultenGercek].sort((a, b) => b.yil - a.yil)[0];
+  const yeniBulten = bultenSon && bultenSon.yil > (son?.yil ?? 0) ? bultenSon : undefined;
+  const bultenOnceki = yeniBulten && bultenGercek.find((b) => b.yil === yeniBulten.yil - 1);
+  const bultenDegisim = yeniBulten && bultenOnceki && bultenOnceki.deger > 0
+    ? ((yeniBulten.deger - bultenOnceki.deger) / bultenOnceki.deger) * 100 : null;
+  const bultenKirilim = yeniBulten && bultenUrunleri?.yil === yeniBulten.yil
+    ? kirilimiTamamla(bultenUrunleri.urunler, yeniBulten.deger) : null;
+
   const birlesikSeri = (() => {
     const yillar = new Map<number, Record<string, number | string>>();
     const koy = (yil: number, alan: string, deger: number) => {
@@ -93,7 +105,25 @@ export function BitkiselDetayPage() {
 
       {yukleniyor && <p className="tvb-status">Yükleniyor…</p>}
 
-      {son && (
+      {yeniBulten && (
+        <div className="tvb-detay__kunye">
+          <span className="tvb-detay__deger">{sayi.format(yeniBulten.deger)} <small>ton</small></span>
+          {bultenDegisim !== null && (
+            <span className={bultenDegisim >= 0 ? 'tvb-kart__degisim--artan' : 'tvb-kart__degisim--azalan'}>
+              {bultenDegisim >= 0 ? '▲' : '▼'} {Math.abs(bultenDegisim).toFixed(1)}% geçen yıla göre
+            </span>
+          )}
+          <span className="tvb-kart__donem">{yeniBulten.yil} nihai · TÜİK, {kart.bulten?.kapsam}</span>
+        </div>
+      )}
+      {yeniBulten && son && (
+        <p className="tvb-status">
+          Bu sayfada ayrıca izlenen {kart.parcalar.length} ürünün toplamı: {sayi.format(son.deger)} ton ({son.yil}).
+          {' '}Alt tür, alan ve verim verisinde son yıl {son.yil}.
+        </p>
+      )}
+
+      {!yeniBulten && son && (
         <div className="tvb-detay__kunye">
           <span className="tvb-detay__deger">{sayi.format(son.deger)} <small>ton</small></span>
           {degisim !== null && (
@@ -117,8 +147,8 @@ export function BitkiselDetayPage() {
             data={birlesikSeri}
             xKey="yil"
             series={[
-              { key: 'Üretim', label: 'Üretim (ürün toplamı)', type: 'line' },
-              ...(bultenGercek.length ? [{ key: 'Bülten', label: 'TÜİK bülteni', type: 'line' as const }] : []),
+              { key: 'Üretim', label: `Üretim (izlenen ${kart.parcalar.length} ürün)`, type: 'line' },
+              ...(bultenGercek.length ? [{ key: 'Bülten', label: 'TÜİK bülteni (grup toplamı)', type: 'line' as const }] : []),
               ...(bultenTahmin.length ? [{ key: 'Tahmin', label: 'TÜİK tahmini', type: 'line' as const, kesikli: true }] : []),
             ]}
             yDomain="auto"
@@ -133,16 +163,16 @@ export function BitkiselDetayPage() {
       )}
 
       {/* Bülten daha yeniyse ürün sırası ordan; ayrıntı tablosu yetişince kalkar. */}
-      {bultenUrunleri && bultenUrunleri.yil > (son?.yil ?? 0) && (
+      {bultenKirilim && yeniBulten && (
         <div className="tvb-section">
-          <h3>Grup İçinde Ürünler ({bultenUrunleri.yil} nihai, TÜİK bülteni, ton)</h3>
-          <RankingBlock items={bultenUrunleri.urunler} topN={20} />
+          <h3>Grup İçinde Ürünler ({yeniBulten.yil} nihai, TÜİK, {kart.bulten?.kapsam}, ton)</h3>
+          <RankingBlock items={bultenKirilim} topN={20} />
         </div>
       )}
 
       {siralama.length > 0 && (
         <div className="tvb-section">
-          <h3>Grup İçinde Ürünler ({son?.yil}, ton)</h3>
+          <h3>Grup İçinde Ürünler ({son?.yil}, yalnız izlenen {siralama.length} ürün, ton)</h3>
           <RankingBlock items={siralama} topN={20} />
         </div>
       )}

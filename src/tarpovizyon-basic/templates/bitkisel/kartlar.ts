@@ -31,7 +31,11 @@ export type BitkiselKart = {
    * "Endüstriyel Bitkiler" ise şeker pancarı/tekstil diye dağılmış — o ikisi
    * bindirme almıyor, uydurmaktansa göstermemek doğru.
    */
-  bulten?: { dosya: string; grup: string };
+  bulten?: {
+    dosya: string; grup: string;
+    /** Bülten satırının kapsamı — kartın sayılan ürünlerinden GENİŞ, ekranda yazılıyor. */
+    kapsam: string;
+  };
   /** Detayın altındaki yönlendirme. */
   sektor: { label: string; yol: string };
 };
@@ -92,7 +96,7 @@ export const BITKISEL_KARTLAR: BitkiselKart[] = [
       { label: 'Mısır', urunler: P.misir },
       { label: 'Çeltik', urunler: P.celtik },
     ]),
-    bulten: { dosya: 'tahillar', grup: 'Tahıllar' },
+    bulten: { dosya: 'tahillar', grup: 'Tahıllar', kapsam: 'tüm tahıllar' },
   },
   {
     id: 'baklagiller', label: 'Baklagiller', sektor: TARLA,
@@ -111,7 +115,7 @@ export const BITKISEL_KARTLAR: BitkiselKart[] = [
       { label: 'Kolza (Kanola)', urunler: P.kolza },
       { label: 'Aspir', urunler: P.aspir },
     ]),
-    bulten: { dosya: 'tahillar', grup: 'Yağlı tohumlar' },
+    bulten: { dosya: 'tahillar', grup: 'Yağlı tohumlar', kapsam: 'tüm yağlı tohumlar' },
   },
   {
     id: 'endustriyel', label: 'Endüstriyel Bitkiler', sektor: TARLA,
@@ -145,7 +149,7 @@ export const BITKISEL_KARTLAR: BitkiselKart[] = [
       { label: 'Muz', urunler: P.muz },
       { label: 'Çilek', urunler: P.cilek },
     ]),
-    bulten: { dosya: 'meyveler', grup: 'Toplam' },
+    bulten: { dosya: 'meyveler', grup: 'Toplam', kapsam: 'meyveler, içecek ve baharat bitkileri' },
   },
   {
     id: 'sebzeler', label: 'Sebzeler', sektor: SEBZE,
@@ -158,7 +162,7 @@ export const BITKISEL_KARTLAR: BitkiselKart[] = [
       { label: 'Soğan (Kuru)', urunler: P.sogan },
       { label: 'Sarımsak', urunler: P.sarimsak },
     ]),
-    bulten: { dosya: 'sebzeler', grup: 'Toplam' },
+    bulten: { dosya: 'sebzeler', grup: 'Toplam', kapsam: 'tüm sebzeler' },
   },
 ];
 
