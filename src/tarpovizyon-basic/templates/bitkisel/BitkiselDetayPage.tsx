@@ -2,7 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 import { YearlyChart } from '../../charts/YearlyChart';
 import { RankingBlock } from '../../charts/RankingBlock';
 import { BITKISEL_KARTLAR, bitkiselKartBul } from './kartlar';
-import { useBitkiselKartlar, useGrupParcalari, useAlanVerim, useBultenSerisi, type YilDeger } from './useBitkiselKartlar';
+import { useBitkiselKartlar, useGrupParcalari, useAlanVerim, useBultenSerisi, useBultenUrunleri, type YilDeger } from './useBitkiselKartlar';
 
 /**
  * Ürün grubu detayı — hayvancılık detayıyla aynı iskelet:
@@ -30,6 +30,7 @@ export function BitkiselDetayPage() {
   const { parcalar } = useGrupParcalari(kart);
   const { alan, verim, verimBirim } = useAlanVerim(kart);
   const bulten = useBultenSerisi(kart?.bulten);
+  const bultenUrunleri = useBultenUrunleri(kart?.bulten ? kart.id : undefined).data;
 
   if (!kart) {
     return (
@@ -128,6 +129,14 @@ export function BitkiselDetayPage() {
               {' '}gerçekleşme değildir.
             </p>
           )}
+        </div>
+      )}
+
+      {/* Bülten daha yeniyse ürün sırası ordan; ayrıntı tablosu yetişince kalkar. */}
+      {bultenUrunleri && bultenUrunleri.yil > (son?.yil ?? 0) && (
+        <div className="tvb-section">
+          <h3>Grup İçinde Ürünler ({bultenUrunleri.yil} nihai, TÜİK bülteni, ton)</h3>
+          <RankingBlock items={bultenUrunleri.urunler} topN={20} />
         </div>
       )}
 

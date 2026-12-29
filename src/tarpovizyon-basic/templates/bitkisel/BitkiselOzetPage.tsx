@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { BolumKategorileri } from '../../charts/BolumKategorileri';
-import { useBitkiselKartlar, useTumBultenler, type YilDeger } from './useBitkiselKartlar';
+import { useBitkiselKartlar, useTumBultenler, type BultenOzeti, type YilDeger } from './useBitkiselKartlar';
 import type { BitkiselKart } from './kartlar';
 
 /**
@@ -22,13 +22,15 @@ function sonDolu(veri: YilDeger[]) {
   return { son: undefined, onceki: undefined };
 }
 
-function Kart({ kart, veri, tahmin }: {
+function Kart({ kart, veri, bulten }: {
   kart: BitkiselKart;
   veri: YilDeger[];
-  /** TÜİK'in gelecek yıl tahmini — varsa kartın altında ayrı satırda. */
-  tahmin?: { yil: number; deger: number; oncekiDeger?: number };
+  /** TÜİK bülteninin grup toplamı (nihai ya da tahmin) — ayrı satırda. */
+  bulten?: BultenOzeti;
 }) {
   const { son, onceki } = sonDolu(veri);
+  /* Ürün toplamı o yıla zaten ulaştıysa bülten satırı tekrar olur. */
+  const ek = bulten && (!son || bulten.yil > son.yil) ? bulten : undefined;
   const degisim = son && onceki && onceki.deger !== 0
     ? ((son.deger - onceki.deger) / onceki.deger) * 100 : null;
   const artan = degisim !== null && degisim >= 0;
@@ -51,16 +53,17 @@ function Kart({ kart, veri, tahmin }: {
         </span>
       )}
       {/*
-        * TAHMİN AYRI SATIRDA ve ayrı renkte. Ana rakam gerçekleşme olarak
-        * kalıyor; tahmini künye yerine koymak, olmamış bir üretimi olmuş gibi
-        * gösterirdi.
+        * BÜLTEN AYRI SATIRDA. Ana rakam kartın sayılan ürünlerinin toplamı;
+        * bülten TÜİK'in grup toplamı, kapsamı daha geniş. İkisini aynı künyeye
+        * koymak kapsamları karıştırırdı. Tahmin ise adıyla anılıyor —
+        * olmamış bir üretimi olmuş gibi göstermemek için.
         */}
-      {tahmin && (
+      {ek && (
         <span className="tvb-kart__tahmin">
-          {tahmin.yil} tahmini: {sayi.format(tahmin.deger)} ton
-          {Number.isFinite(tahmin.oncekiDeger) && (tahmin.oncekiDeger as number) > 0 && (
-            <> ({tahmin.deger >= (tahmin.oncekiDeger as number) ? '▲' : '▼'}
-              {' '}{Math.abs(((tahmin.deger - (tahmin.oncekiDeger as number)) / (tahmin.oncekiDeger as number)) * 100).toFixed(1)}%)</>
+          {ek.tahminMi ? `${ek.yil} tahmini` : `${ek.yil} nihai (TÜİK grup toplamı)`}: {sayi.format(ek.deger)} ton
+          {Number.isFinite(ek.oncekiDeger) && (ek.oncekiDeger as number) > 0 && (
+            <> ({ek.deger >= (ek.oncekiDeger as number) ? '▲' : '▼'}
+              {' '}{Math.abs(((ek.deger - (ek.oncekiDeger as number)) / (ek.oncekiDeger as number)) * 100).toFixed(1)}%)</>
           )}
         </span>
       )}
@@ -83,7 +86,7 @@ export function BitkiselOzetPage() {
             <h3>Ürün Grupları</h3>
             <div className="tvb-kartlar">
               {seriler.map(({ kart, veri }) => (
-                <Kart key={kart.id} kart={kart} veri={veri} tahmin={bultenler[kart.id]} />
+                <Kart key={kart.id} kart={kart} veri={veri} bulten={bultenler[kart.id]} />
               ))}
             </div>
           </div>

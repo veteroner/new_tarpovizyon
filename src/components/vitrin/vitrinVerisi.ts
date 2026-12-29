@@ -122,16 +122,16 @@ const BASLANGIC: Bolum[] = [
     renk: 'var(--tv-d1)',
     kartlar: [
       {
-        id: 'tahil', etiket: 'Tahıllar ve diğer bitkisel ürünler', deger: 66970000, birim: 'ton',
-        alt: '2025', seri: [], yol: surumYolu('/tarpovizyon/turkey/plant-production', '/tarpovizyon-basic/bitkisel-genel/uretim-ozeti'),
+        id: 'tahil', etiket: 'Tahıllar ve diğer bitkisel ürünler', deger: 78426945, birim: 'ton',
+        alt: '2026', seri: [], yol: surumYolu('/tarpovizyon/turkey/plant-production', '/tarpovizyon-basic/bitkisel-genel/uretim-ozeti'),
       },
       {
-        id: 'sebze', etiket: 'Sebzeler', deger: 33300000, birim: 'ton', alt: '2025',
+        id: 'sebze', etiket: 'Sebzeler', deger: 33200394, birim: 'ton', alt: '2026',
         seri: [], yol: surumYolu('/tarpovizyon/turkey/plant-production', '/tarpovizyon-basic/bitkisel-genel/tr-uretim-miktari'),
       },
       {
-        id: 'meyve', etiket: 'Meyveler ve sert kabuklular', deger: 19618888, birim: 'ton',
-        alt: '2025', seri: [], yol: surumYolu('/tarpovizyon/turkey/trade', '/tarpovizyon-basic/bitkisel-genel/dis-ticaret'),
+        id: 'meyve', etiket: 'Meyveler ve sert kabuklular', deger: 31964648, birim: 'ton',
+        alt: '2026', seri: [], yol: surumYolu('/tarpovizyon/turkey/trade', '/tarpovizyon-basic/bitkisel-genel/dis-ticaret'),
       },
     ],
   },
@@ -282,7 +282,7 @@ export function useVitrinVerisi() {
     al('bitkisel/bulten-grup')
       .then((r) => {
         /*
-         * Bu uçta 2026 satırları TAHMİN (`tahmin: 1`). Vitrinde yalnızca
+         * Bu uçta bazı satırlar TAHMİN (`tahmin: 1`). Vitrinde yalnızca
          * GERÇEKLEŞEN yıl gösteriliyor — tahmini gerçekleşmiş gibi sunmamak
          * için tahmin satırları eleniyor.
          */

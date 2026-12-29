@@ -97,6 +97,18 @@ export function useAlanVerim(kart: BitkiselKart | undefined) {
   return { alan: alan.data ?? [], verim: verim.data?.veri ?? [], verimBirim: verim.data?.birim ?? null };
 }
 
+/**
+ * NİHAİ VARSA TAHMİN DÜŞER.
+ *
+ * D1 aynı yılın hem tahminini hem nihai rakamını tutuyor (geçmiş silinmiyor).
+ * Nihai yayımlandıktan sonra tahmini göstermek, aşılmış bir rakamı güncelmiş
+ * gibi sunmak olur; bu yüzden kural tek yerde, bütün bülten okumalarında.
+ */
+export function gecerliBulten<T extends { yil: number; tahmin: number }>(satirlar: T[]): T[] {
+  const kesinYillar = new Set(satirlar.filter((x) => !x.tahmin).map((x) => x.yil));
+  return satirlar.filter((x) => !x.tahmin || !kesinYillar.has(x.yil));
+}
+
 /** Bülten grup serisi: gerçekleşme + tahmin (ayrı işaretli). */
 export function useBultenSerisi(bulten: { dosya: string; grup: string } | undefined) {
   return useQuery({
@@ -109,21 +121,52 @@ export function useBultenSerisi(bulten: { dosya: string; grup: string } | undefi
       url.searchParams.set('limit', '200');
       const r = await fetch(url.toString());
       if (!r.ok) return [];
-      return ((await r.json()).data ?? []).map((x: Record<string, unknown>) => ({
+      return gecerliBulten(((await r.json()).data ?? []).map((x: Record<string, unknown>) => ({
         yil: Number(x.yil), deger: Number(x.deger), tahmin: Number(x.tahmin),
-      }));
+      })));
+    },
+  });
+}
+
+/**
+ * Bültenin ürün kırılımı (`dosya = urun:<kart>`), yalnız nihai satırlar.
+ *
+ * Buğday, arpa, domates, elma gibi ürünler ayrıntı tablosunda alt türlere
+ * bölünmüş; bülten yalnız toplamlarını veriyor. Ayrıntı tablosu yeni yıla
+ * ulaşana kadar grup içi sıralamanın güncel hâli buradan geliyor.
+ */
+export function useBultenUrunleri(kartId: string | undefined) {
+  return useQuery({
+    enabled: !!kartId,
+    queryKey: ['tvb-bitkisel-bulten-urun', kartId],
+    queryFn: async (): Promise<{ yil: number; urunler: { name: string; value: number }[] } | null> => {
+      const url = new URL(`${API_BASE}/api/bitkisel/bulten-grup`);
+      url.searchParams.set('dosya', `urun:${kartId}`);
+      url.searchParams.set('tahmin', '0');
+      const r = await fetch(url.toString());
+      if (!r.ok) return null;
+      const satirlar = ((await r.json()).data ?? []) as Record<string, unknown>[];
+      if (!satirlar.length) return null;
+      const yil = Math.max(...satirlar.map((x) => Number(x.yil)));
+      return {
+        yil,
+        urunler: satirlar.filter((x) => Number(x.yil) === yil && Number(x.deger) > 0)
+          .map((x) => ({ name: String(x.grup), value: Number(x.deger) })),
+      };
     },
   });
 }
 
 export type BultenSatiri = { yil: number; deger: number; tahmin: number };
 
+export type BultenOzeti = { yil: number; deger: number; oncekiDeger?: number; tahminMi: boolean };
+
 /**
- * Tüm kartların bülten TAHMİNİ — iniş sayfası için.
+ * Tüm kartların EN YENİ bülten rakamı — nihai ya da tahmin, işaretiyle.
  * Bülten eşlemesi olmayan kartlar (baklagiller, endüstriyel) listede yok;
  * kartlarında tahmin satırı da görünmüyor.
  */
-export function useTumBultenler(): Record<string, { yil: number; deger: number; oncekiDeger?: number }> {
+export function useTumBultenler(): Record<string, BultenOzeti> {
   const kartlar = BITKISEL_KARTLAR.filter((k) => k.bulten);
   const sorgular = useQueries({
     queries: kartlar.map((k) => ({
@@ -143,13 +186,13 @@ export function useTumBultenler(): Record<string, { yil: number; deger: number; 
     })),
   });
 
-  const cikti: Record<string, { yil: number; deger: number; oncekiDeger?: number }> = {};
+  const cikti: Record<string, BultenOzeti> = {};
   kartlar.forEach((k, i) => {
-    const satir: BultenSatiri[] = sorgular[i].data ?? [];
-    const t = satir.filter((x) => x.tahmin).sort((a, b) => b.yil - a.yil)[0];
+    const satir: BultenSatiri[] = gecerliBulten(sorgular[i].data ?? []);
+    const t = [...satir].sort((a, b) => b.yil - a.yil)[0];
     if (!t) return;
     const onceki = satir.find((x) => !x.tahmin && x.yil === t.yil - 1);
-    cikti[k.id] = { yil: t.yil, deger: t.deger, oncekiDeger: onceki?.deger };
+    cikti[k.id] = { yil: t.yil, deger: t.deger, oncekiDeger: onceki?.deger, tahminMi: Boolean(t.tahmin) };
   });
   return cikti;
 }
