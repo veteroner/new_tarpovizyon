@@ -93,7 +93,8 @@ export const DEFAULT_METRICS: AggregatedMetrics = {
 // ─── Utility Functions ───
 export const formatNumber = (value: number): string => kisa(value);
 
-export const formatShort = (value: number): string => eksen(value);
+// Bölünmez boşluk: dar eksende "3,2 Mn" iki satıra kırılıp üstten kesiliyordu.
+export const formatShort = (value: number): string => eksen(value).replace(' ', '\u00a0');
 
 export const calculateCAGR = (startValue: number, endValue: number, years: number): number => {
   if (startValue <= 0 || endValue <= 0 || years <= 0) return 0;

@@ -5,7 +5,7 @@ import { fmt, fmtShort } from './plantTypes';
 import { ChartInsightButton } from '../../components/ChartInsightButton';
 import { SplitAxisChart } from '../../components/ui/SplitAxisChart';
 import type { CityRow, YearRow, RegionRow, ProductRow } from './plantTypes';
-import { VALUE_HEADROOM, pctTick, truncTick } from '../../utils/chartTicks';
+import { VALUE_HEADROOM, pctTick, truncTick, GRAFIK_KENAR, GRAFIK_KENAR_EGIK } from '../../utils/chartTicks';
 import { BAR_COLOR, seriesColor, topNvediger } from '../../utils/chartColors';
 import { ChartCard } from '../../components/ui/Card';
 
@@ -57,7 +57,7 @@ export default function PlantMainCharts({
       <div className="chart-grid">
         <ChartCard title={<>İl Sıralaması — İlk 20 ({selectedYear})</>} action={<ChartInsightButton title="İl Sıralaması" description="Top 20 il" data={ilk20} context={{ section: 'Bitkisel Üretim' }} compact />}>
           <ResponsiveContainer width="100%" height={450}>
-            <BarChart data={ilk20} layout="vertical">
+            <BarChart data={ilk20} layout="vertical" margin={GRAFIK_KENAR}>
               <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
               <XAxis type="number" tickFormatter={v => fmtShort(v)} tick={{ fill: 'var(--text-secondary)', fontSize: 11 }} domain={VALUE_HEADROOM} />
               <YAxis type="category" dataKey="name" width={90} tick={{ fill: 'var(--text-secondary)', fontSize: 10 }} interval={0} />
@@ -76,7 +76,7 @@ export default function PlantMainCharts({
         <ChartCard title={<>İl Payları — {selectedUnsur} ({selectedYear})</>} action={<ChartInsightButton title="İl Payları" description="İl bazında üretim payları" data={cityData} context={{ section: 'Bitkisel Üretim' }} compact />}>
           <ResponsiveContainer width="100%" height={450}>
             <PieChart>
-              <Pie data={paylar} cx="50%" cy="50%" outerRadius="60%" fontSize={12}
+              <Pie data={paylar} cx="50%" cy="50%" outerRadius="50%" fontSize={11}
                 dataKey="value"
                 label={({ name, percent }) => `${name || ''} ${yuzde(((percent ?? 0) * 100), 0)}`}
                 labelLine={false}>
@@ -94,7 +94,7 @@ export default function PlantMainCharts({
         <div className="chart-grid">
           <ChartCard title={<>Bölge Karşılaştırması ({selectedYear})</>} span={2} action={<ChartInsightButton title="Bölge Karşılaştırması" description="Bölgesel karşılaştirma" data={regionData} context={{ section: 'Bitkisel Üretim' }} compact />}>
             <ResponsiveContainer width="100%" height={320}>
-              <BarChart data={regionData}>
+              <BarChart data={regionData} margin={GRAFIK_KENAR_EGIK}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                 <XAxis dataKey="name" tick={{ fill: 'var(--text-secondary)', fontSize: 10, textAnchor: 'end' }} angle={-30} height={80} interval="preserveStartEnd" minTickGap={16} />
                 <YAxis tickFormatter={v => fmtShort(v)} tick={{ fill: 'var(--text-secondary)', fontSize: 11 }} width={46} />
@@ -114,7 +114,7 @@ export default function PlantMainCharts({
         <div className="chart-grid">
           <ChartCard title={<>Ürün Karşılaştırması ({selectedYear})</>} span={2} action={<ChartInsightButton title="Ürün Karşılaştırması" description="Ürün bazlı karşılaştirma" data={productCompareData} context={{ section: 'Bitkisel Üretim' }} compact />}>
             <ResponsiveContainer width="100%" height={Math.max(250, productCompareData.length * 32)}>
-              <BarChart data={productCompareData} layout="vertical">
+              <BarChart data={productCompareData} layout="vertical" margin={GRAFIK_KENAR}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                 <XAxis type="number" tickFormatter={v => fmtShort(v)} tick={{ fill: 'var(--text-secondary)', fontSize: 11 }} domain={VALUE_HEADROOM} />
                 <YAxis type="category" dataKey="name" width={110} tick={{ fill: 'var(--text-secondary)', fontSize: 10 }} tickFormatter={truncTick} interval={0} />

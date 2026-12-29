@@ -73,6 +73,7 @@ export default function TuikPlantCategoryPage(props: TuikPlantCategoryPageProps)
             yieldTrend={data.yieldTrend}
             forecast={data.forecast}
             nihaiToplam={nihaiToplam}
+            kapsam={data.selectedProvince || data.selectedRegion || 'iller toplamı'}
             growthDriver={data.growthDriver}
           />
           <PlantMainCharts

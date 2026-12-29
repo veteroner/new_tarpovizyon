@@ -1,3 +1,4 @@
+import { GRAFIK_KENAR_EGIK } from '../../utils/chartTicks';
 import { yuzde } from '../../utils/sayi';
 import { useKademeli } from '../../components/ui/useKademeli';
 import {
@@ -254,15 +255,14 @@ export function PlantOverviewTab({
             <BarChart
               data={filteredProvincialData.slice(0, 15)}
               layout="horizontal"
-              margin={{ top: 5, right: 8, left: 4, bottom: 5 }}
+              margin={GRAFIK_KENAR_EGIK}
             >
               <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
               <XAxis
                 type="category"
                 dataKey="province"
-                tick={{ fontSize: 10, fill: 'var(--text-secondary)' }}
+                tick={{ fontSize: 10, fill: 'var(--text-secondary)', textAnchor: 'end' }}
                 angle={-45}
-                textAnchor="end"
                 height={80} interval="preserveStartEnd" minTickGap={16} />
               <YAxis
                 type="number"

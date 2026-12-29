@@ -17,12 +17,14 @@ interface PlantKpiPanelProps {
   forecast: number;
   /** Aynı kaydın nihai değeri; varsa tahminin yerini alıyor. */
   nihaiToplam?: number | null;
+  /** Tahminin coğrafi kapsamı: il, bölge ya da illerin toplamı. */
+  kapsam: string;
   growthDriver: string;
 }
 
 export default function PlantKpiPanel({
   totalValue, yoyChange, selectedProvince, topCity, topCityValue, productCount,
-  currentBirim, selectedYear, cagr5Year, yieldTrend, forecast, nihaiToplam = null, growthDriver,
+  currentBirim, selectedYear, cagr5Year, yieldTrend, forecast, nihaiToplam = null, kapsam, growthDriver,
 }: PlantKpiPanelProps) {
   return (
     <>
@@ -66,7 +68,7 @@ export default function PlantKpiPanel({
                etiket seçili yıla bağlıyken geçmiş yılda yanlış yıl yazıyordu. */
             nihaiToplam !== null
               ? { etiket: `${SON_YIL + 1} nihai`, deger: fmt(nihaiToplam), alt: 'TÜİK, Türkiye geneli' }
-              : { etiket: `Tahmin ${SON_YIL + 1}`, deger: forecast > 0 ? fmt(forecast) : '—', alt: 'Doğrusal trend tahmini' },
+              : { etiket: `Tahmin ${SON_YIL + 1}`, deger: forecast > 0 ? fmt(forecast) : '—', alt: `Seçili ürünler için tahmin (${kapsam}); doğrusal trend, TÜİK verisi değil` },
             { etiket: 'Değişimin kaynağı', deger: growthDriver, alt: `${SON_YIL - 5}–${SON_YIL}, net` },
           ].map((o) => (
             <div className="hero-ozet-oge" key={o.etiket}>

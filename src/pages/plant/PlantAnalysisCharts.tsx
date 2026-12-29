@@ -10,7 +10,7 @@ import {
 import { COLORS, fmt, fmtShort } from './plantTypes';
 import { ChartInsightButton } from '../../components/ChartInsightButton';
 import type { CityRow, ScatterRow, DistrictRow, YieldTrendRow } from './plantTypes';
-import { VALUE_HEADROOM, truncTick, LINE_Y_DOMAIN } from '../../utils/chartTicks';
+import { VALUE_HEADROOM, truncTick, LINE_Y_DOMAIN, GRAFIK_KENAR } from '../../utils/chartTicks';
 import { BAR_COLOR, GRID, AXIS, seriesColor } from '../../utils/chartColors';
 import { sayi, kisa } from '../../utils/sayi';
 import { ChartCard } from '../../components/ui/Card';
@@ -65,7 +65,7 @@ export default function PlantAnalysisCharts({
               X: Ekilen Alan (dekar) — Y: Üretim (ton){verimVar && ` — Nokta Boyutu: Verim (${verimBirimi})`}
             </p>
             <ResponsiveContainer width="100%" height={360}>
-              <ScatterChart>
+              <ScatterChart margin={GRAFIK_KENAR}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                 <XAxis type="number" dataKey="area" name="Ekilen Alan"
                   tickFormatter={v => fmtShort(v)} tick={{ fill: 'var(--text-secondary)', fontSize: 11 }} />
@@ -101,7 +101,7 @@ export default function PlantAnalysisCharts({
         <div className="chart-grid">
           <ChartCard title={<>{selectedProvince} İlçe Detayı ({selectedYear})</>} span={2} action={<ChartInsightButton title="İlçe Detayı" description="İlçe bazında detay" data={districtData} context={{ section: 'Analiz' }} compact />}>
             <ResponsiveContainer width="100%" height={Math.max(250, districtData.length * 30)}>
-              <BarChart data={districtData} layout="vertical">
+              <BarChart data={districtData} layout="vertical" margin={GRAFIK_KENAR}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                 <XAxis type="number" tickFormatter={v => fmtShort(v)} tick={{ fill: 'var(--text-secondary)', fontSize: 11 }} domain={VALUE_HEADROOM} />
                 <YAxis type="category" dataKey="name" width={110} tick={{ fill: 'var(--text-secondary)', fontSize: 10 }} tickFormatter={truncTick} interval={0} />
@@ -158,7 +158,7 @@ export default function PlantAnalysisCharts({
           {radarData.length > 0 && (
             <ChartCard title="Üretimde İlk 6 İl — Yıl Karşılaştırması (ton)" action={<ChartInsightButton title="Top İller" description="Çoklu yıl karşılaştirması" data={cityData} context={{ section: 'Analiz' }} compact />}>
               <ResponsiveContainer width="100%" height={340}>
-                <RadarChart data={radarData}>
+                <RadarChart data={radarData} outerRadius="68%">
                   <PolarGrid stroke="var(--border)" />
                   <PolarAngleAxis dataKey="il" tick={{ fill: 'var(--text-secondary)', fontSize: 10 }} />
                   <PolarRadiusAxis tick={{ fill: 'var(--text-secondary)', fontSize: 9 }}
@@ -200,7 +200,7 @@ export default function PlantAnalysisCharts({
               Mutlak değerler için ipucuna bakın.
             </p>
             <ResponsiveContainer width="100%" height={280}>
-              <ComposedChart data={endeksVerisi}>
+              <ComposedChart data={endeksVerisi} margin={GRAFIK_KENAR}>
                 <CartesianGrid strokeDasharray="3 3" stroke={GRID} />
                 <XAxis dataKey="year" tick={{ fill: AXIS, fontSize: 9 }} />
                 <YAxis tick={{ fill: AXIS, fontSize: 9 }} width={46}
@@ -240,7 +240,7 @@ export default function PlantAnalysisCharts({
                     <strong>Alan Etkisi:</strong> alan değişiminin payı • <strong>Verim Etkisi:</strong> verim değişiminin payı • <strong>Sinerjik Etki:</strong> ikisi birlikte
                   </p>
                   <ResponsiveContainer width="100%" height={280}>
-                    <BarChart data={yieldTrendData.slice(1)}>
+                    <BarChart data={yieldTrendData.slice(1)} margin={GRAFIK_KENAR}>
                       <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                       <XAxis dataKey="year" tick={{ fill: 'var(--text-secondary)', fontSize: 9 }} />
                       <YAxis tick={{ fill: 'var(--text-secondary)', fontSize: 9 }}
@@ -262,7 +262,7 @@ export default function PlantAnalysisCharts({
                     Yıllık üretim değişimi (Alan/verim verisi mevcut değil)
                   </p>
                   <ResponsiveContainer width="100%" height={280}>
-                    <BarChart data={yieldTrendData.slice(1)}>
+                    <BarChart data={yieldTrendData.slice(1)} margin={GRAFIK_KENAR}>
                       <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                       <XAxis dataKey="year" tick={{ fill: 'var(--text-secondary)', fontSize: 9 }} />
                       <YAxis tick={{ fill: 'var(--text-secondary)', fontSize: 9 }}

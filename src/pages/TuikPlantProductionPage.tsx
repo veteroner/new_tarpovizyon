@@ -17,7 +17,7 @@ const R = 'tuik/bitkisel-uretim';
 import ProductSelector from '../components/ProductSelector';
 import { ChartInsightButton } from '../components/ChartInsightButton';
 import { BAR_COLOR, seriesColor, topNvediger } from '../utils/chartColors';
-import { VALUE_HEADROOM } from '../utils/chartTicks';
+import { VALUE_HEADROOM, GRAFIK_KENAR } from '../utils/chartTicks';
 import { ChartCard } from '../components/ui/Card';
 import { BarChart3, Trophy, TrendingUp, TrendingDown } from 'lucide-react';
 
@@ -356,10 +356,10 @@ export default function TuikPlantProductionPage() {
           <div className="chart-grid">
             <ChartCard title={`Yıllık ${selectedUnsur} Trendi (${ILK_YIL}–${SON_YIL})`} span={2} action={<ChartInsightButton title="Yıllık Üretim Trendi" description={`Yıllık üretim trendi (${ILK_YIL}-${SON_YIL})`} data={yearlyData} context={{ section: 'Bitkisel Üretim' }} compact />}>
               <ResponsiveContainer width="100%" height={300}>
-                <AreaChart data={yearlyData}>
+                <AreaChart data={yearlyData} margin={GRAFIK_KENAR}>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                   <XAxis dataKey="year" tick={{ fill: 'var(--text-secondary)', fontSize: 11 }} />
-                  <YAxis tickFormatter={(v) => formatShort(v)} tick={{ fill: 'var(--text-secondary)', fontSize: 11 }} width={46} domain={[0, 'auto']} />
+                  <YAxis tickFormatter={(v) => formatShort(v)} tick={{ fill: 'var(--text-secondary)', fontSize: 11 }} width={56} domain={[0, 'auto']} />
                   <Tooltip formatter={(value: number) => [`${formatTon(value)} ${unit}`, selectedUnsur]} />
                   <Area type="monotone" dataKey="value" stroke="#22c55e" fill="#22c55e" fillOpacity={0.3} />
                 </AreaChart>
@@ -371,7 +371,7 @@ export default function TuikPlantProductionPage() {
           <div className="chart-grid">
             <ChartCard title={<>İl Bazında {selectedUnsur} ({yearLabel}, ilk 20 il)</>} action={<ChartInsightButton title={`İl Bazında ${selectedUnsur}`} description="İl bazında üretim" data={cityData} context={{ section: 'Bitkisel Üretim' }} compact />}>
               <ResponsiveContainer width="100%" height={400}>
-                <BarChart data={ilk20} layout="vertical">
+                <BarChart data={ilk20} layout="vertical" margin={GRAFIK_KENAR}>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                   <XAxis type="number" tickFormatter={(v) => formatShort(v)} tick={{ fill: 'var(--text-secondary)', fontSize: 11 }} domain={VALUE_HEADROOM} />
                   <YAxis type="category" dataKey="name" tick={{ fill: 'var(--text-secondary)', fontSize: 10 }} width={100} interval={0} />
@@ -394,7 +394,7 @@ export default function TuikPlantProductionPage() {
                     data={pastaVerisi} 
                     cx="50%" 
                     cy="50%" 
-                    outerRadius="60%" fontSize={12} 
+                    outerRadius="50%" fontSize={11} 
                     dataKey="value" 
                     label={({ name, percent }) => `${name ?? ''} ${yuzde(((percent ?? 0) * 100), 0)}`}
                     labelLine={false}
