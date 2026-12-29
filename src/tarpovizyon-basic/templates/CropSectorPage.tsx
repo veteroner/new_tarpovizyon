@@ -20,9 +20,20 @@ export type CropSectorPageConfig = {
 
 const API_BASE = apiTaban(import.meta.env.VITE_TARPOVIZYON_BASIC_API as string | undefined);
 
-type YearRow = { yil: number; deger: number };
+type YearRow = { yil: number; deger: number; urun_sayisi?: number };
 /** `birim` yalnızca Verim'de dolu: ağaç meyvelerinde Kg/Ağaç, tarlada Kg/Dekar. */
 type DetaySonuc = { rows: YearRow[]; birim: string | null };
+
+/**
+ * Sondaki KISMİ yılı atar: sayfa birden çok ürünü topluyorsa ve yeni yıl yalnız
+ * bazılarında varsa toplam çökmüş gibi görünürdü. Yalnız SONDAN bakılıyor;
+ * geçmişte az ürünlü yıllar (sonradan ayrılan çeşitler) seride kalıyor.
+ */
+function kismiSonYiliAt(rows: YearRow[]): YearRow[] {
+  const r = [...rows];
+  while (r.length > 1 && (r[r.length - 1].urun_sayisi ?? 0) < (r[r.length - 2].urun_sayisi ?? 0)) r.pop();
+  return r;
+}
 
 async function fetchDetayYillik(urunler: string[], unsur: string): Promise<DetaySonuc> {
   const url = new URL(`${API_BASE}/api/bitkisel/uretim-detay-yillik`);
@@ -33,7 +44,7 @@ async function fetchDetayYillik(urunler: string[], unsur: string): Promise<Detay
   url.searchParams.set('unsur', unsur);
   const res = await fetch(url.toString());
   const json = await res.json();
-  return { rows: json.data ?? [], birim: json.birim ?? null };
+  return { rows: kismiSonYiliAt(json.data ?? []), birim: json.birim ?? null };
 }
 
 function latestNonZero(rows: YearRow[]): { value: number | null; pct: number | null } {

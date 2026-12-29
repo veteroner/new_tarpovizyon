@@ -1,0 +1,60 @@
+name: TÜİK nihai bitkisel üretim bülteni → D1
+
+# Yılda bir (Aralık sonu) elle çalıştırılır: bülten numarası her yıl değişiyor
+# ve nihai bülteni tahmin bülteninden ayıran karar insana ait. Betik yanlış
+# bülteni, farklı kapsamı ve D1'deki farklı değeri zaten reddediyor.
+#
+# Varsayılan KURU çalıştırmadır. `yaz` işaretlenirse önce iki tablonun yedeği
+# alınır ve iş çıktısı olarak saklanır.
+
+on:
+  workflow_dispatch:
+    inputs:
+      bulten:
+        description: 'Nihai bülten numarası (2026: 58007)'
+        type: string
+        required: true
+      yaz:
+        description: "D1'e yaz (işaretsiz: yalnız rapor)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bitkisel-kesin
+  cancel-in-progress: false
+
+jobs:
+  yukle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: xlsx kur
+        run: npm install xlsx@0.18.5 --no-save --no-audit --no-fund --legacy-peer-deps
+      - name: Bülteni yükle
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_D1_DATABASE_ID: ${{ secrets.CLOUDFLARE_D1_DATABASE_ID }}
+          BULTEN: ${{ inputs.bulten }}
+          YAZ: ${{ inputs.yaz && '1' || '0' }}
+        run: |
+          if [ "$YAZ" = "1" ]; then
+            node scripts/bitkisel-kesin-yukle.mjs --bulten "$BULTEN" --yaz
+          else
+            node scripts/bitkisel-kesin-yukle.mjs --bulten "$BULTEN"
+          fi
+      - name: Yedeği sakla
+        if: always() && inputs.yaz
+        uses: actions/upload-artifact@v4
+        with:
+          name: d1-yedek-bitkisel-${{ inputs.bulten }}-${{ github.run_id }}
+          path: yedek/
+          if-no-files-found: ignore
+          retention-days: 90
