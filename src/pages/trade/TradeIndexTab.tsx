@@ -6,6 +6,7 @@ import {
 import { Gauge, Scale, TrendingDown, TrendingUp } from 'lucide-react';
 import { Loading } from '../../components/Loading';
 import { LINE_Y_DOMAIN } from '../../utils/chartTicks';
+import { eksenTick } from '../../utils/sayiBicim';
 import { useTradeIndexData, fark, type Aralik } from './useTradeIndexData';
 
 /**
@@ -107,7 +108,7 @@ function Grafik({
             <XAxis dataKey="etiket" tick={{ fontSize: 11 }} minTickGap={24} />
             {/* Endeks serisi 100 etrafında geziniyor; tabanı 0'a çakmak
                 eğrileri düz çizgiye çevirirdi (bkz. LINE_Y_DOMAIN). */}
-            <YAxis domain={LINE_Y_DOMAIN} tick={{ fontSize: 11 }} width={46} />
+            <YAxis domain={LINE_Y_DOMAIN} tick={{ fontSize: 11 }} width={46} tickFormatter={eksenTick} />
             <Tooltip
               formatter={(v: number | string) => sayi(typeof v === 'number' ? v : null, 1)}
               contentStyle={{ fontSize: 12, borderRadius: 8 }}

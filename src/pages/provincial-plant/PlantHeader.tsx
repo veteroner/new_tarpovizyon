@@ -70,13 +70,13 @@ export function PlantHeader({
           boxShadow: '0 8px 16px rgba(34, 197, 94, 0.2)'
         }}>
           <div style={{ fontSize: '13px', opacity: 0.9, marginBottom: '8px', fontWeight: 600 }}>
-            {selectedUnsur === 'Üretim' ? 'Toplam Üretim' : selectedUnsur === 'Ekilen Alan' ? 'Toplam Ekilen Alan' : 'Toplam Verim'}
+            {selectedUnsur === 'Üretim' ? 'Toplam Üretim' : selectedUnsur === 'Ekilen Alan' ? 'Toplam Ekilen Alan' : 'Ortalama Verim'}
           </div>
           <div style={{ fontSize: '32px', fontWeight: 800, marginBottom: '4px' }}>
             {formatNumber(metrics.totalProduction)}
           </div>
           <div style={{ fontSize: '11px', opacity: 0.85 }}>
-            {UNSUR_OPTIONS.find(u => u.id === selectedUnsur)?.unit || 'birim'}
+            {UNSUR_OPTIONS.find(u => u.id === selectedUnsur)?.unit || 'birim'} ({selectedYear.slice(1)})
           </div>
         </div>
 
@@ -95,7 +95,7 @@ export function PlantHeader({
             {metrics.leaderProvince}
           </div>
           <div style={{ fontSize: '11px', opacity: 0.85 }}>
-            En yüksek üretim
+            En yüksek {selectedUnsur.toLocaleLowerCase('tr-TR')} ({selectedYear.slice(1)})
           </div>
         </div>
 
@@ -115,7 +115,7 @@ export function PlantHeader({
             {metrics.fastestGrowing}
           </div>
           <div style={{ fontSize: '11px', opacity: 0.85 }}>
-            Yıllık büyüme bazlı
+            {Number(selectedYear.slice(1)) - 1} yılına göre
           </div>
         </div>
 
@@ -135,7 +135,7 @@ export function PlantHeader({
             {metrics.activeProvinces}
           </div>
           <div style={{ fontSize: '11px', opacity: 0.85 }}>
-            İl verileri yükleniyor
+            Seçili ürünlerde verisi olan il
           </div>
         </div>
       </div>

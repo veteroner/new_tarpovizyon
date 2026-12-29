@@ -19,16 +19,22 @@ import { MapPin } from 'lucide-react';
 interface Props {
   selectedProvince: string | null;
   districtData: DistrictData[];
+  selectedUnsur: string;
+  selectedYear: string;
 }
 
-export function PlantDistrictsTab({ selectedProvince, districtData }: Props) {
+export function PlantDistrictsTab({ selectedProvince, districtData, selectedUnsur, selectedYear }: Props) {
   return (
     <div>
       <h2 style={{ fontSize: '20px', fontWeight: 700, marginBottom: '20px', color: 'var(--text-primary)' }}>
-        İlçe Detay Analizi
+        İlçe Detay Analizi — {selectedUnsur} ({selectedYear.slice(1)})
       </h2>
 
-      {selectedProvince ? (
+      {selectedProvince && districtData.length === 0 ? (
+        <p className="tv-uyari-satir">
+          {selectedProvince} için {selectedYear.slice(1)} ilçe verisi yok ({selectedUnsur}). Önceki bir yıl seçebilirsiniz.
+        </p>
+      ) : selectedProvince ? (
         <>
           {/* Province Header */}
           <div style={{
@@ -47,15 +53,15 @@ export function PlantDistrictsTab({ selectedProvince, districtData }: Props) {
               gap: '16px'
             }}>
               <div>
-                <div style={{ fontSize: '12px', opacity: 0.9, marginBottom: '4px' }}>Toplam İlçe Üretimi</div>
+                <div style={{ fontSize: '12px', opacity: 0.9, marginBottom: '4px' }}>{selectedUnsur === 'Verim' ? 'En Yüksek İlçe Verimi' : `İlçeler Toplamı (${selectedUnsur})`}</div>
                 <div style={{ fontSize: '24px', fontWeight: 700 }}>
-                  {formatNumber(districtData.reduce((sum, d) => sum + d.totalProduction, 0))}
+                  {formatNumber(selectedUnsur === 'Verim' ? districtData[0].totalProduction : districtData.reduce((sum, d) => sum + d.totalProduction, 0))}
                 </div>
               </div>
               <div>
-                <div style={{ fontSize: '12px', opacity: 0.9, marginBottom: '4px' }}>İlçe Başına Ortalama</div>
+                <div style={{ fontSize: '12px', opacity: 0.9, marginBottom: '4px' }}>{selectedUnsur === 'Verim' ? 'İlçe Sayısı' : 'İlçe Başına Ortalama'}</div>
                 <div style={{ fontSize: '24px', fontWeight: 700 }}>
-                  {formatShort(districtData.reduce((sum, d) => sum + d.totalProduction, 0) / (districtData.length || 1))}
+                  {selectedUnsur === 'Verim' ? districtData.length : formatShort(districtData.reduce((sum, d) => sum + d.totalProduction, 0) / districtData.length)}
                 </div>
               </div>
             </div>
@@ -79,8 +85,8 @@ export function PlantDistrictsTab({ selectedProvince, districtData }: Props) {
                   <tr style={{ borderBottom: '2px solid var(--border)' }}>
                     <th style={{ padding: '12px 8px', textAlign: 'left', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>SIRA</th>
                     <th style={{ padding: '12px 8px', textAlign: 'left', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>İLÇE</th>
-                    <th style={{ padding: '12px 8px', textAlign: 'right', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>ÜRETİM</th>
-                    <th style={{ padding: '12px 8px', textAlign: 'left', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>BASKIN ÜRÜN</th>
+                    <th style={{ padding: '12px 8px', textAlign: 'right', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>{selectedUnsur.toLocaleUpperCase('tr-TR')}</th>
+                    <th style={{ padding: '12px 8px', textAlign: 'left', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>SEÇİLİLER İÇİNDE BASKIN</th>
                     <th style={{ padding: '12px 8px', textAlign: 'right', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>İL PAYI</th>
                     <th style={{ padding: '12px 8px', textAlign: 'right', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>BÜYÜME</th>
                     <th style={{ padding: '12px 8px', textAlign: 'center', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>TREND</th>
@@ -136,7 +142,7 @@ export function PlantDistrictsTab({ selectedProvince, districtData }: Props) {
                       </td>
                       <td style={{ padding: '16px 8px', textAlign: 'right' }}>
                         <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '6px' }}>
-                          {yuzde(district.provinceShare, 2)}
+                          {selectedUnsur === 'Verim' ? '—' : yuzde(district.provinceShare, 2)}
                         </div>
                         <div style={{
                           height: '6px',

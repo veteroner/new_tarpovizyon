@@ -7,6 +7,10 @@ import { TurkeyProvinceMap } from '../charts/TurkeyProvinceMap';
 import { RankingBlock } from '../charts/RankingBlock';
 import { RankedTable } from '../charts/RankedTable';
 
+/* Tabloda yıl sütunu yok. Ölçüldü: 7.513 il × ürün değerinin tamamı TÜİK 2024 il
+   kırılımıyla birebir aynı. Tablo yenilenirse bu yıl da değişmeli. */
+const VERI_YILI = '2024';
+
 export type IlBitkiselUretimPageConfig = { title: string };
 
 export function IlBitkiselUretimPage({ config }: { config: IlBitkiselUretimPageConfig }) {
@@ -87,7 +91,7 @@ export function IlBitkiselUretimPage({ config }: { config: IlBitkiselUretimPageC
       {items.length > 0 && (
         <>
           <div className="tvb-section">
-            <h3>{activeUrun} — İllere Göre Üretim (Ton)</h3>
+            <h3>{activeUrun} — İllere Göre Üretim (Ton, {VERI_YILI})</h3>
             <TurkeyProvinceMap values={mapValues} birim="Ton" />
           </div>
           <div className="tvb-section">
@@ -99,16 +103,16 @@ export function IlBitkiselUretimPage({ config }: { config: IlBitkiselUretimPageC
       {items.length === 0 && <p className="tvb-status">Kayıt bulunamadı.</p>}
 
       <div className="tvb-page__controls">
-        <KpiCard label="Toplam Üretim" value={formatNumber(productionByUrun.reduce((s, r) => s + r.uretim, 0))} suffix="Ton" />
+        <KpiCard label="Toplam Üretim" period={VERI_YILI} value={formatNumber(productionByUrun.reduce((s, r) => s + r.uretim, 0))} suffix="Ton" />
       </div>
 
       <div className="tvb-section">
-        <h3>{activeGrup} — Ürüne Göre Üretim (Ton)</h3>
+        <h3>{activeGrup} — Ürüne Göre Üretim (Ton, {VERI_YILI})</h3>
         <RankedTable items={productionByUrun.map((r) => ({ name: r.urun, value: r.uretim }))} nameLabel="Ürün" valueLabel="Üretim (Ton)" />
       </div>
 
       <div className="tvb-section">
-        <h3>{activeGrup} — Ürüne Göre Ortalama Verim (Kg/Da)</h3>
+        <h3>{activeGrup} — Ürüne Göre Verim (Kg/Da, il verimlerinin düz ortalaması, {VERI_YILI})</h3>
         <RankedTable items={yieldByUrun.map((r) => ({ name: r.urun, value: r.verim }))} nameLabel="Ürün" valueLabel="Verim (Kg/Da)" />
       </div>
     </div>

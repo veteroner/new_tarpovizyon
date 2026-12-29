@@ -41,13 +41,15 @@ export type SplitAxisChartProps = {
   stripHeight?: number;
   /** Ana eksen biçimlendirici. */
   yFormat?: (v: number) => string;
+  /** Ana grafikte ÇUBUK varsa [0, 'auto'] verilmeli: çubuğun boyu değerin kendisi. */
+  yDomain?: typeof LINE_Y_DOMAIN | [number, 'auto'];
   xProps?: Record<string, unknown>;
 };
 
 export function SplitAxisChart({
   data, xKey, children, stripKey, stripLabel,
   stripColor = 'var(--series-4)', stripFormat = (v) => String(v),
-  height = 260, stripHeight = 84, yFormat, xProps = {},
+  height = 260, stripHeight = 84, yFormat, yDomain = LINE_Y_DOMAIN, xProps = {},
 }: SplitAxisChartProps) {
   const eksenStili = { fill: 'var(--text-secondary)', fontSize: 11 };
 
@@ -59,7 +61,7 @@ export function SplitAxisChart({
           {/* Ana grafikte x etiketi yok — şeritle paylaşıyor, iki kez yazmak
               dikey yeri boşa harcıyor ve iki ayrı grafik izlenimi veriyor. */}
           <XAxis dataKey={xKey} tick={false} axisLine={false} height={0} {...xProps} />
-          <YAxis tick={eksenStili} width={46} tickFormatter={yFormat} domain={LINE_Y_DOMAIN} />
+          <YAxis tick={eksenStili} width={54} tickFormatter={yFormat} domain={yDomain} />
           <Tooltip
             contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 8 }} formatter={ipucuBicim} />
           {children}
@@ -73,7 +75,7 @@ export function SplitAxisChart({
           <CartesianGrid strokeDasharray="3 3" stroke="var(--viz-grid)" vertical={false} />
           <XAxis dataKey={xKey} tick={eksenStili} {...xProps} />
           {/* Türetilmiş seride okunan şey eğim; taban 0'a çakılırsa düzleşir. */}
-          <YAxis domain={LINE_Y_DOMAIN} tick={eksenStili} width={46} tickFormatter={stripFormat} />
+          <YAxis domain={LINE_Y_DOMAIN} tick={eksenStili} width={54} tickFormatter={stripFormat} />
           <Tooltip
             formatter={(v: number) => [stripFormat(v), stripLabel]}
             contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 8 }}

@@ -47,13 +47,13 @@ async function fetchDetayYillik(urunler: string[], unsur: string): Promise<Detay
   return { rows: kismiSonYiliAt(json.data ?? []), birim: json.birim ?? null };
 }
 
-function latestNonZero(rows: YearRow[]): { value: number | null; pct: number | null } {
+function latestNonZero(rows: YearRow[]): { value: number | null; pct: number | null; yil?: string } {
   for (let i = rows.length - 1; i >= 1; i--) {
     const v = rows[i].deger;
     if (Number.isFinite(v) && v !== 0) {
       const p = rows[i - 1].deger;
       const pct = Number.isFinite(p) && p !== 0 ? ((v - p) / p) * 100 : null;
-      return { value: v, pct };
+      return { value: v, pct, yil: String(rows[i].yil) };
     }
   }
   return { value: null, pct: null };
@@ -108,9 +108,9 @@ export function CropSectorPage({ config }: { config: CropSectorPageConfig }) {
       {!isLoading && (
         <>
           <div className="tvb-page__controls">
-            <KpiCard label={`${productionLabel} Miktarı`} value={formatNumber(kpi1.value)} suffix="Ton" changePct={kpi1.pct} />
-            {hasAlan && <KpiCard label="Ekilen Alan" value={formatNumber(kpi2.value)} suffix="Dekar" changePct={kpi2.pct} />}
-            {hasVerim && <KpiCard label="Verim" value={formatNumber(kpi3.value)} suffix={verimBirim} changePct={kpi3.pct} />}
+            <KpiCard label={`${productionLabel} Miktarı`} value={formatNumber(kpi1.value)} suffix="Ton" period={kpi1.yil} changePct={kpi1.pct} />
+            {hasAlan && <KpiCard label="Ekilen Alan" value={formatNumber(kpi2.value)} suffix="Dekar" period={kpi2.yil} changePct={kpi2.pct} />}
+            {hasVerim && <KpiCard label="Verim" value={formatNumber(kpi3.value)} suffix={verimBirim} period={kpi3.yil} changePct={kpi3.pct} />}
           </div>
 
           {merged.length > 0 && (
