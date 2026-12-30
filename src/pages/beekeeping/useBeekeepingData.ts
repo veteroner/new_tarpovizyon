@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fetchRows, fetchAgg, num } from '../../services/d1';
+import { ARICILIK_ROUTE, ARICILIK_YILI, validateAricilikSnapshot, type AricilikSnapshot } from '../../utils/aricilikResmi';
 
 const R_URETIM = 'tuik/hayvancilik-hayvansaluretim';
 import {
   type BeekeeperYearData,
-  type ProvinceData,
   type YearTrendData,
   type TuikKovanYearData,
   type TuikProvinceKovan,
@@ -16,14 +16,30 @@ import {
 export function useBeekeepingData() {
   const [loading, setLoading] = useState(true);
   const [beekeeperYearData, setBeekeeperYearData] = useState<BeekeeperYearData[]>([]);
-  const [provinceData, setProvinceData] = useState<ProvinceData[]>([]);
+  const [official, setOfficial] = useState<AricilikSnapshot | null>(null);
+  const [honeyMetadata, setHoneyMetadata] = useState<{il: string; balin_cesiti: string}[]>([]);
+  const provinceData = useMemo(() => official?.provinces ?? [], [official]);
   const [tuikKovanYear, setTuikKovanYear] = useState<TuikKovanYearData[]>([]);
   const [tuikProvinceKovan, setTuikProvinceKovan] = useState<TuikProvinceKovan[]>([]);
-  /* Ulusal bal üretimi — il tablosu bozuk olduğu için tek güvenilir kaynak. */
-  const [ulusalBal, setUlusalBal] = useState<{ yil: string; deger: number } | null>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
+      // Official numeric province data is versioned; metadata remains separate.
+      // A bad or absent official release must not be replaced by the legacy table.
+      try {
+        setOfficial(validateAricilikSnapshot(await fetchRows(ARICILIK_ROUTE, { yil: ARICILIK_YILI, limit: 82 })));
+      } catch (error) {
+        setOfficial(null);
+        console.warn('Resmî arıcılık il verisi doğrulanamadı:', error);
+      }
+      try {
+        const legacy = await fetchRows('il/bal-cesitleri', { limit: 2000 });
+        setHoneyMetadata(legacy.map(r => ({il: String(r.il ?? ''), balin_cesiti: String(r.balin_cesiti ?? '')})));
+      } catch (error) {
+        setHoneyMetadata([]);
+        console.warn('Bal çeşidi metaverisi yüklenemedi:', error);
+      }
+
     try {
       /*
        * ─── DONMUŞ İKİZDEN ÇIKILDI (GENİŞ → UZUN) ─────────────────────────
@@ -58,23 +74,6 @@ export function useBeekeepingData() {
         return satir;
       }) as Parameters<typeof setBeekeeperYearData>[0];
       setBeekeeperYearData(parsedYearData);
-
-      // Load province detailed data
-      /* Donmuş ikizden çıkıldı; yeni tabloda `_adet` sonekleri yok. */
-      const provData = await fetchRows('il/bal-cesitleri', { limit: 2000 }) as Record<string, unknown>[];
-
-      const parsedProvData = provData.map(row => ({
-        il: String(row['il'] || ''),
-        balin_cesiti: String(row['balin_cesiti'] || ''),
-        aricilik_yapan_isletme_sayisi_adet: parseNumber(row['aricilik_yapan_isletme_sayisi']),
-        yeni_kovan_sayisi_adet: parseNumber(row['yeni_kovan_sayisi']),
-        eski_kovan_sayisi_adet: parseNumber(row['eski_kovan_sayisi']),
-        toplam_kovan_adet: parseNumber(row['toplam_kovan']),
-        bal_uretimi_ton: parseNumber(row['bal_uretimi_ton']),
-        balmumu_uretimi_ton: parseNumber(row['balmumu_uretimi_ton']),
-        bal_verimi_kg: parseNumber(row['bal_verimi_kg']),
-      }));
-      setProvinceData(parsedProvData);
 
       // TÜİK Kovan & Balmumu Verileri - Ülke Düzeyi (2004-2025)
       try {
@@ -151,14 +150,6 @@ export function useBeekeepingData() {
           }));
           setTuikProvinceKovan(provKovan);
         }
-        /* Ulusal bal serisi: `tr_hayvansal_urun_uretimi` yıl bazlı tek satır. */
-        const balSatirlari = await fetchRows('tr/hayvansal-urun-uretimi', { limit: 200 });
-        const sonBal = balSatirlari
-          .map((r) => ({ yil: String(r.yil ?? ''), deger: num(r.bal_uretimi) }))
-          .filter((r) => r.yil && r.deger > 0)
-          .sort((a, b) => a.yil.localeCompare(b.yil))
-          .at(-1);
-        if (sonBal) setUlusalBal(sonBal);
       } catch (tuikError) {
         console.warn('TÜİK kovan/balmumu verileri yüklenemedi:', tuikError);
       }
@@ -222,71 +213,25 @@ export function useBeekeepingData() {
   }, [beekeeperYearData]);
 
   // Calculate KPI metrics
-  const kpiMetrics = useMemo<KpiMetrics>(() => {
-    /* Dizin imzası `number | string` veriyor (`il` alanı yüzünden); yıl
-       anahtarları her zaman sayı, okurken daraltılıyor. */
-    const yilDegeri = (row: BeekeeperYearData, y: string) =>
-      (typeof row[y] === 'number' ? row[y] : 0);
-    const toplaYil = (y: string) =>
-      y ? beekeeperYearData.reduce((sum, row) => sum + yilDegeri(row, y), 0) : 0;
-    const totalBeekeepersSon = toplaYil(sonYil);
-    const totalBeekeepersOnceki = toplaYil(oncekiYil);
-    const beekeeperGrowth = totalBeekeepersOnceki > 0
-      ? ((totalBeekeepersSon - totalBeekeepersOnceki) / totalBeekeepersOnceki * 100)
-      : 0;
-
-    /*
-     * ─── KOVAN / BAL / BALMUMU ARTIK İL TABLOSUNDAN TOPLANMIYOR ─────────────
-     *
-     * `il_bal_cesitleri` iki ayrı şekilde bozuk ve toplamı yayımlanabilir
-     * değil — ölçüldü:
-     *
-     *  1) BAL sütunu altı ilde kendi `bal_verimi_kg` sütunuyla çelişiyor.
-     *     Adana 47.088 t yazıyor, kovan×verim 12.264 t veriyor; Kocaeli
-     *     45.383'e karşı 4.243. Net fazlalık 98.767 ton. 81 ilin toplamı
-     *     213.995 t çıkıyordu ve sayfa bunu KPI olarak gösteriyordu —
-     *     Türkiye'nin gerçek bal üretiminin iki katından fazla.
-     *
-     *  2) KOVAN sütunlarında binlik ayracı ondalık nokta olarak okunmuş:
-     *     Adıyaman `toplam_kovan` = 77,76 (olması gereken 77.760), Ordu
-     *     `yeni_kovan_sayisi` = 611,40 (611.400). 19 ilde toplam ≠ yeni+eski.
-     *
-     * Tablonun VİNTAJI da 2023: düzeltilmiş bal toplamı 115.228 ≈ TÜİK 2023
-     * (114.889) ve balmumu toplamı 3.969 ≈ TÜİK 2023 (3.971). Sayfa ise bu
-     * sayıların hepsini arıcı sayısının yılıyla (2025) etiketliyordu.
-     *
-     * Bu yüzden üç ölçü de TÜİK'in kendi ülke serisinden geliyor. İl tablosu
-     * yalnızca BAL ÇEŞİDİ kırılımı için kullanılmaya devam ediyor; oradaki
-     * metin alanı bu bozukluklardan etkilenmiyor.
-     */
-    const sonTuik = tuikKovanYear.at(-1);
-    const totalHives = sonTuik?.toplam ?? 0;
-    const totalBeeswaxProduction = sonTuik?.balmumu ?? 0;
-    const totalHoneyProduction = ulusalBal?.deger ?? 0;
-
-    /* Verim ağırlıklı olmalı: 81 ilin verim ortalamasını almak, iki kovanlık
-       ili 800 bin kovanlık ille eşit sayar. Ülke verimi = bal / kovan. */
-    const avgYield = totalHives > 0 ? (totalHoneyProduction * 1000) / totalHives : 0;
-
+  const kpiMetrics = useMemo<KpiMetrics | null>(() => {
+    if (!official) return null;
+    const national = official.national;
     return {
-      totalBeekeepers: totalBeekeepersSon,
-      beekeeperGrowth,
-      totalHives,
-      totalHoneyProduction,
-      totalBeeswaxProduction,
-      avgYield,
-      kovanYili: sonTuik?.year ?? '',
-      balYili: ulusalBal?.yil ?? '',
+      totalBeekeepers: national.isletme_sayisi,
+      beekeeperGrowth: null,
+      totalHives: national.toplam_kovan,
+      totalHoneyProduction: national.bal_uretimi_ton,
+      totalBeeswaxProduction: national.balmumu_uretimi_ton,
+      avgYield: national.bal_verimi_kg,
+      kovanYili: official.year,
+      balYili: official.year,
     };
-  }, [beekeeperYearData, tuikKovanYear, ulusalBal, sonYil, oncekiYil]);
+  }, [official]);
 
   // Top provinces by beekeepers
-  const topBeekeepers = useMemo(() => {
-    return beekeeperYearData
-      .map(row => ({ il: row.il, count: typeof row[sonYil] === 'number' ? row[sonYil] : 0 }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 10);
-  }, [beekeeperYearData, sonYil]);
+  const topBeekeepers = useMemo(() => provinceData
+    .map(row => ({ il: row.il, count: row.isletme_sayisi }))
+    .sort((a,b) => b.count-a.count).slice(0,10), [provinceData]);
 
   // Top provinces by honey production
   const topProducers = useMemo(() => {
@@ -307,22 +252,24 @@ export function useBeekeepingData() {
 
   // Honey types distribution
   const honeyTypesData = useMemo(() => {
-    const typeMap = new Map<string, number>();
+    const typeMap = new Map<string, Set<string>>();
     
-    provinceData.forEach(row => {
+    honeyMetadata.forEach(row => {
       const types = row.balin_cesiti.split(',').map(t => t.trim());
       types.forEach(type => {
         if (type && type !== '-') {
-          typeMap.set(type, (typeMap.get(type) || 0) + 1);
+          if (!row.il.trim()) return;
+          const seen = typeMap.get(type) ?? new Set<string>();
+          seen.add(row.il); typeMap.set(type, seen);
         }
       });
     });
 
     return Array.from(typeMap.entries())
-      .map(([name, count]) => ({ name, count }))
+      .map(([name, seen]) => ({ name, count: seen.size }))
       .sort((a, b) => b.count - a.count)
       .slice(0, 15);
-  }, [provinceData]);
+  }, [honeyMetadata]);
 
   // Treemap data for productivity analysis
   const treemapData = useMemo(() => {
@@ -332,8 +279,8 @@ export function useBeekeepingData() {
         name: row.il,
         size: row.bal_uretimi_ton,
         yield: row.bal_verimi_kg,
-        hives: row.toplam_kovan_adet,
-        beekeepers: row.aricilik_yapan_isletme_sayisi_adet,
+        hives: row.toplam_kovan,
+        beekeepers: row.isletme_sayisi,
       }))
       .sort((a, b) => b.size - a.size)
       .slice(0, 30);
@@ -370,6 +317,8 @@ export function useBeekeepingData() {
 
   return {
     loading,
+    officialYear: official?.year ?? '',
+    profiles: provinceData,
     /* Etiketler bu üçünü kullanıyor; sabit yıl yazmak yerine veriden gelen
        değer gösteriliyor. */
     ilkYil,

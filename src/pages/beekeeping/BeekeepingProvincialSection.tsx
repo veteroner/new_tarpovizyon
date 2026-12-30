@@ -1,3 +1,4 @@
+import type { AricilikRow } from '../../utils/aricilikResmi';
 import { seriesColor } from '../../utils/chartColors';
 import { yuzde } from '../../utils/sayi';
 import {
@@ -27,13 +28,14 @@ import { eksenTick } from '../../utils/sayiBicim';
 type Props = {
   /** Başlıktaki yıl veriden geliyor, sabit değil. */
   sonYil: string;
+  profiles: AricilikRow[];
   topBeekeepers: { il: string; count: number }[];
   topProducers: { il: string; production: number }[];
   topYield: { il: string; yield: number }[];
   honeyTypesData: { name: string; count: number }[];
 };
 
-export function BeekeepingProvincialSection({ sonYil, topBeekeepers, topProducers, topYield, honeyTypesData }: Props) {
+export function BeekeepingProvincialSection({ sonYil, profiles, topBeekeepers, topProducers, topYield, honeyTypesData }: Props) {
   return (
     <>
       <div style={{ marginTop: '40px', marginBottom: '24px' }}>
@@ -61,9 +63,9 @@ export function BeekeepingProvincialSection({ sonYil, topBeekeepers, topProducer
         }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
             <h3 style={{ fontSize: '1.1rem', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '8px', marginBottom: 0 }}>
-              En Çok Arıcı Olan İller ({sonYil})
+              En Çok Arıcılık İşletmesi Olan İller ({sonYil})
             </h3>
-            <ChartInsightButton title="En Çok Arıcı Olan İller" description="İl bazında arıcı sayısı sıralaması" data={topBeekeepers} context={{ section: 'İl Liderlik' }} compact />
+            <ChartInsightButton title="En Çok Arıcılık İşletmesi Olan İller" description="İl bazında arıcı sayısı sıralaması" data={topBeekeepers} context={{ section: 'İl Liderlik' }} compact />
           </div>
           <ResponsiveContainer width="100%" height={360}>
             <BarChart data={topBeekeepers} layout="vertical" margin={{ top: 10, right: 8, left: 4, bottom: 0 }}>
@@ -71,7 +73,7 @@ export function BeekeepingProvincialSection({ sonYil, topBeekeepers, topProducer
               <XAxis type="number" tick={{ fill: 'var(--text-secondary)', fontSize: 11 }} tickFormatter={formatNumber} domain={VALUE_HEADROOM} />
               <YAxis dataKey="il" type="category" tick={{ fill: 'var(--text-secondary)', fontSize: 10 }} width={75} interval={0} />
               <Tooltip 
-                formatter={(value: number) => [formatNumber(value) + ' arıcı']}
+                formatter={(value: number) => [formatNumber(value) + ' işletme']}
                 contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: '8px' }}
               />
               <Bar dataKey="count" fill={COLORS.primary} radius={[0, 6, 6, 0]}>
@@ -95,7 +97,7 @@ export function BeekeepingProvincialSection({ sonYil, topBeekeepers, topProducer
         }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
             <h3 style={{ fontSize: '1.1rem', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '8px', marginBottom: 0 }}>
-              En Fazla Bal Üreten İller
+              En Fazla Bal Üreten İller ({sonYil})
             </h3>
             <ChartInsightButton title="En Fazla Bal Üreten İller" description="İl bazında bal üretimi sıralaması" data={topProducers} context={{ section: 'İl Liderlik' }} compact />
           </div>
@@ -129,7 +131,7 @@ export function BeekeepingProvincialSection({ sonYil, topBeekeepers, topProducer
         }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
             <h3 style={{ fontSize: '1.1rem', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '8px', marginBottom: 0 }}>
-              En Yüksek Verimli İller (kg/kovan)
+              En Yüksek Verimli İller (kg/kovan, {sonYil})
             </h3>
             <ChartInsightButton title="En Yüksek Verimli İller" description="kg/kovan bazında verimlilik sıralaması" data={topYield} context={{ section: 'İl Liderlik' }} compact />
           </div>
@@ -163,7 +165,7 @@ export function BeekeepingProvincialSection({ sonYil, topBeekeepers, topProducer
         }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
             <h3 style={{ fontSize: '1.1rem', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '8px', marginBottom: 0 }}>
-              Bal Çeşitleri Dağılımı
+              Bal Çeşitleri (tarihsel metaveri; dönem belirsiz)
             </h3>
             <ChartInsightButton title="Bal Çeşitleri Dağılımı" description="Bal çeşitlerinin dağılımı" data={honeyTypesData} context={{ section: 'Bal Çeşitleri' }} compact />
           </div>
@@ -194,26 +196,21 @@ export function BeekeepingProvincialSection({ sonYil, topBeekeepers, topProducer
 
       {/* ── İl Arıcılık Profili Radar ─────────────────────────────────── */}
       {(() => {
-        // Build combined top-5 provinces by normalizing beekeepers, production, yield
-        const allIls = Array.from(new Set([
-          ...topBeekeepers.map(d => d.il),
-          ...topProducers.map(d => d.il),
-          ...topYield.map(d => d.il),
-        ]));
-        const maxBee = Math.max(...topBeekeepers.map(d => d.count), 1);
-        const maxProd = Math.max(...topProducers.map(d => d.production), 1);
-        const maxYield = Math.max(...topYield.map(d => d.yield), 1);
-        const radarData = allIls.slice(0, 6).map(il => ({
-          subject: il,
-          Arıcı: Math.round(((topBeekeepers.find(d => d.il === il)?.count ?? 0) / maxBee) * 100),
-          Üretim: Math.round(((topProducers.find(d => d.il === il)?.production ?? 0) / maxProd) * 100),
-          Verim: Math.round(((topYield.find(d => d.il === il)?.yield ?? 0) / maxYield) * 100),
+        // Use full same-year province profiles; absent from one top-10 ranking is not zero.
+        const maxBee = Math.max(...profiles.map(d => d.isletme_sayisi), 1);
+        const maxProd = Math.max(...profiles.map(d => d.bal_uretimi_ton), 1);
+        const maxYield = Math.max(...profiles.map(d => d.bal_verimi_kg), 1);
+        const radarData = [...profiles].sort((a,b) => b.bal_uretimi_ton-a.bal_uretimi_ton).slice(0,6).map(d => ({
+          subject: d.il,
+          Arıcı: Math.round(d.isletme_sayisi / maxBee * 100),
+          Üretim: Math.round(d.bal_uretimi_ton / maxProd * 100),
+          Verim: Math.round(d.bal_verimi_kg / maxYield * 100),
         }));
         if (radarData.length < 3) return null;
         return (
           <div style={{ marginTop: '32px' }}>
             <h2 style={{ fontSize: '1.75rem', fontWeight: '800', color: 'var(--text-primary)', marginBottom: '8px' }}>
-              İl Arıcılık Profili — Çok Boyutlu Radar
+              İl Arıcılık Profili ({sonYil}) — Çok Boyutlu Radar
             </h2>
             <p style={{ fontSize: '0.95rem', color: 'var(--text-secondary)', marginBottom: '20px' }}>
               Arıcı sayısı, bal üretimi ve kovan verimi boyutlarında il endeks karşılaştırması (0–100 normalize).

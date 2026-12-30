@@ -13,20 +13,18 @@ import { type KpiMetrics, formatNumber, formatTon } from './beekeepingTypes';
  * (ok işaretiyle birlikte) taşıyor. Degradenin üstündeki %80 opak beyaz alt
  * yazı zaten WCAG kontrast sınırının altındaydı.
  */
-export function BeekeepingKpiCards({ kpiMetrics, sonYil, oncekiYil }: {
+export function BeekeepingKpiCards({ kpiMetrics }: {
   kpiMetrics: KpiMetrics;
   /* Yıllar veriden geliyor; etiketlere sabit yıl yazmak, uca yeni yıl
      eklendiğinde sayının değişip yazının kalmasına yol açıyordu. */
-  sonYil: string;
-  oncekiYil: string;
 }) {
   return (
     <div className="kpi-grid">
       <StatCard
-        label="Toplam arıcı sayısı"
+        label="Arıcılık işletmesi sayısı"
         value={formatNumber(kpiMetrics.totalBeekeepers)}
-        delta={kpiMetrics.beekeeperGrowth}
-        sub={`${sonYil} / ${oncekiYil}`}
+        delta={kpiMetrics.beekeeperGrowth ?? undefined}
+        sub={`Resmî yıllık toplam (${kpiMetrics.balYili})`}
         icon={<Users size={18} aria-hidden="true" />}
       />
       {/* Yıllar ölçü başına ayrı: TÜİK ülke satırı kovan/balmumuda bir yıl

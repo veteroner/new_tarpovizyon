@@ -23,6 +23,7 @@ const ROUTES = {
 
   'il/hayvan-sayilari': { table: 'il_hayvan_sayilari', filters: ['il'], order: 'il ASC' },
   'il/bal-cesitleri': { table: 'il_bal_cesitleri', filters: ['il'], order: 'il ASC' },
+  'il/aricilik-resmi-yillik': { table: 'aricilik_resmi_yillik', filters: ['yil', 'il_kodu'], order: 'il_kodu ASC', maxLimit: 82 },
   'il/arici-sayisi-yillik': { table: 'il_arici_sayisi_yillik', filters: ['il', 'yil'], order: 'il ASC, yil ASC' },
 
   'dis-ticaret/hayvansal': { table: 'tr_dis_ticaret_hayvansal', filters: ['yil', 'ana_urun', 'ulke'], order: 'yil DESC, ay DESC', maxLimit: 2000 },
@@ -1285,6 +1286,9 @@ async function okumaCevabi(request, env, url, slug) {
 
     const route = ROUTES[slug];
     if (!route) return json({ error: 'Not found', available: Object.keys(ROUTES) }, 404);
+
+    if (slug === 'il/aricilik-resmi-yillik' && !/^\d{4}$/.test(url.searchParams.get('yil') || ''))
+      return json({ error: 'yil parametresi zorunlu' }, 400);
 
     const where = [];
     const params = [];

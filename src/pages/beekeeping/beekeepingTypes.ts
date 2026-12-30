@@ -61,7 +61,7 @@ export type TuikKovanKpi = {
 
 export type KpiMetrics = {
   totalBeekeepers: number;
-  beekeeperGrowth: number;
+  beekeeperGrowth: number | null;
   totalHives: number;
   totalHoneyProduction: number;
   totalBeeswaxProduction: number;

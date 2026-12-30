@@ -23,10 +23,11 @@ export default function TurkeyBeekeepingPage() {
   const { active } = useSectionTab(BOLUMLER);
   const {
     loading,
+    officialYear,
+    profiles,
     yearTrendData,
     ilkYil,
     sonYil,
-    oncekiYil,
     kpiMetrics,
     topBeekeepers,
     topProducers,
@@ -53,9 +54,10 @@ export default function TurkeyBeekeepingPage() {
         </p>
       </div>
 
+      {!kpiMetrics && <p role="alert">Resmî arıcılık verisi doğrulanamadı; sayısal gösterimler yayınlanmıyor.</p>}
       {kpiMetrics && (
         <>
-          <BeekeepingKpiCards kpiMetrics={kpiMetrics} sonYil={sonYil} oncekiYil={oncekiYil} />
+          <BeekeepingKpiCards kpiMetrics={kpiMetrics} />
 
           {tuikKovanKpi && <BeekeepingIntelligencePanel tuikKovanKpi={tuikKovanKpi} />}
 
@@ -65,7 +67,8 @@ export default function TurkeyBeekeepingPage() {
 
           {active === 'iller' && (
           <BeekeepingProvincialSection
-            sonYil={sonYil}
+            sonYil={officialYear}
+            profiles={profiles}
             topBeekeepers={topBeekeepers}
             topProducers={topProducers}
             topYield={topYield}
@@ -73,7 +76,7 @@ export default function TurkeyBeekeepingPage() {
           />
           )}
 
-          {active === 'verimlilik' && <BeekeepingProductivitySection treemapData={treemapData} />}
+          {active === 'verimlilik' && <BeekeepingProductivitySection treemapData={treemapData} year={officialYear} />}
 
           {active === 'bal' && <BeekeepingHoneyTypesSection honeyTypesData={honeyTypesData} />}
 
@@ -96,7 +99,7 @@ export default function TurkeyBeekeepingPage() {
             textAlign: 'center'
           }}>
             <div style={{ fontSize: '0.95rem', color: '#92400e', fontWeight: '600' }}>
-              Veriler TÜİK (Türkiye İstatistik Kurumu) resmi kaynaklarından derlenmiştir - 2023/2024 Yılı
+              Özet ve il liderlik verileri: TÜİK / TAGEM ({officialYear}). Tarihsel seriler kendi dönemlerindedir. Bal türleri: dönem bilgisi bulunmayan tarihsel metaveri.
             </div>
           </div>
         </>
